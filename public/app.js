@@ -1312,6 +1312,7 @@ function renderPaintAlternativesDialog() {
     [
       "Suggestions approximatives classées par écart de couleur. La meilleure correspondance de chaque gamme est affichée ;",
       "un écart plus faible indique une teinte plus proche, pas une équivalence garantie.",
+      "Seules les peintures avec un ΔE de 10 ou moins sont affichées.",
       "Le type de produit (lavis, métal, vernis…) et l’opacité ne sont pas pris en compte.",
     ].join(" "),
   );

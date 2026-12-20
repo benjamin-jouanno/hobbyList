@@ -2,6 +2,7 @@ import { findPaintColor } from "./paint-colors.js";
 import { normalizePaintBrand, normalizePaintText } from "./paint-matching.js";
 
 const HEX_COLOR_PATTERN = /^#[\da-f]{6}$/i;
+const MAX_ALTERNATIVE_COLOR_DISTANCE = 10;
 const POW_25_7 = 6103515625;
 
 function hueAngle(b, a) {
@@ -158,6 +159,8 @@ export function findPaintAlternatives(paint, catalog) {
     if (!lab) continue;
 
     const distance = ciede2000(sourceLab, lab);
+    if (distance > MAX_ALTERNATIVE_COLOR_DISTANCE) continue;
+
     const rangeKey = [
       normalizePaintBrand(candidate.brand),
       normalizePaintText(candidate.range),
