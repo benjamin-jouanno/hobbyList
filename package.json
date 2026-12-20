@@ -1,0 +1,18 @@
+{
+  "name": "hobby-list",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Listes de peintures de figurines, organisees par theme",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "parse5": "^8.1.1",
+    "robots-parser": "^3.0.0"
+  }
+}

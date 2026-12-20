@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T18:25:48.384Z",
+  "title": "Design System: HobbyList",
+  "extensions": {
+    "colorMeta": {
+      "atelier-night": {
+        "role": "neutral",
+        "displayName": "Ardoise d’atelier",
+        "canonical": "#171b24",
+        "tonalRamp": ["#1c1e21", "#2d3139", "#404859", "#566380", "#7685a8", "#a4adc1", "#cbcfd8", "#efeff1"]
+      },
+      "graphite-surface": {
+        "role": "neutral",
+        "displayName": "Graphite de surface",
+        "canonical": "#222832",
+        "tonalRamp": ["#1d1e21", "#2e3238", "#424a57", "#59677d", "#7989a4", "#a6afbf", "#cbd0d7", "#efeff1"]
+      },
+      "warm-ivory": {
+        "role": "neutral",
+        "displayName": "Ivoire chaleureux",
+        "canonical": "#f2eee5",
+        "tonalRamp": ["#22201b", "#3c372a", "#605439", "#8b774b", "#b49d69", "#c8bb9d", "#dbd5c7", "#f1f0ee"]
+      },
+      "partition-lavender": {
+        "role": "primary",
+        "displayName": "Lavande de partition",
+        "canonical": "#b9a2ff",
+        "tonalRamp": ["#191429", "#25174f", "#301386", "#3a0bcb", "#561fff", "#9271f4", "#c2b3ef", "#edebf4"]
+      },
+      "bright-lavender": {
+        "role": "primary",
+        "displayName": "Lavande claire",
+        "canonical": "#d3c5ff",
+        "tonalRamp": ["#191429", "#24174f", "#2f1386", "#390bcb", "#551fff", "#9171f4", "#c2b3ef", "#edebf4"]
+      },
+      "accent-ink": {
+        "role": "neutral",
+        "displayName": "Encre d’accent",
+        "canonical": "#211a35",
+        "tonalRamp": ["#1d1b22", "#2e293d", "#433960", "#5b4a8c", "#7c68b5", "#a89cc9", "#ccc7db", "#efeef1"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "DM Sans Display",
+        "purpose": "Theme and workspace headings."
+      },
+      "reference": {
+        "displayName": "Paint reference",
+        "purpose": "Exact codes and tabular price data."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "140ms ease-out",
+        "purpose": "Subtle hover and press feedback on interactive controls."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-workspace",
+        "value": "1080px"
+      },
+      {
+        "name": "stack-panels",
+        "value": "820px"
+      },
+      {
+        "name": "phone",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Warm, familiar control for the main action.",
+      "html": "<button class=\"ds-btn-primary\">Add to list</button>",
+      "css": ".ds-btn-primary { background: var(--accent); color: var(--accent-ink); padding: 10px 15px; min-height: 42px; border: 1px solid transparent; border-radius: 6px; font: 750 15px/1.5 'DM Sans', sans-serif; cursor: pointer; transition: background-color 140ms ease-out, transform 140ms ease-out; } .ds-btn-primary:hover { background: var(--accent-strong); } .ds-btn-primary:focus-visible { outline: none; box-shadow: var(--focus); } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A familiar alternate action, quiet until needed.",
+      "html": "<button class=\"ds-btn-secondary\">Edit theme</button>",
+      "css": ".ds-btn-secondary { background: transparent; color: var(--ink); padding: 10px 15px; min-height: 42px; border: 1px solid var(--line-strong); border-radius: 6px; font: 700 15px/1.5 'DM Sans', sans-serif; cursor: pointer; transition: background-color 140ms ease-out; } .ds-btn-secondary:hover { background: var(--surface-hover); } .ds-btn-secondary:focus-visible { outline: none; box-shadow: var(--focus); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Dark, legible data entry with a persistent focus signal.",
+      "html": "<label class=\"ds-field\"><span>Exact reference</span><input value=\"TEST-001\"></label>",
+      "css": ".ds-field { display: grid; gap: 6px; color: var(--ink-soft); font: 650 13px/1.4 'DM Sans', sans-serif; } .ds-field input { min-height: 43px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 5px; background: #171c25; color: var(--ink); font: 400 15px/1.5 'DM Sans', sans-serif; } .ds-field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus); }"
+    },
+    {
+      "name": "Workspace Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A tonal surface that groups a work area without a resting shadow.",
+      "html": "<section class=\"ds-panel\"><h2>Paint sequence</h2><p>Exact references stay visible.</p></section>",
+      "css": ".ds-panel { padding: 19px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); } .ds-panel h2 { margin: 0 0 6px; font: 700 19px/1.3 'DM Sans', sans-serif; } .ds-panel p { margin: 0; color: var(--muted-strong); font: 400 15px/1.5 'DM Sans', sans-serif; }"
+    },
+    {
+      "name": "Theme Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Text-first theme navigation with an obvious active surface.",
+      "html": "<button class=\"ds-nav-link\"><span class=\"ds-nav-dot\"></span>NMM Or</button>",
+      "css": ".ds-nav-link { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 9px 10px; border: 0; border-radius: 6px; background: var(--surface-hover); color: var(--ink); text-align: left; font: 400 14px/1.4 'DM Sans', sans-serif; cursor: pointer; } .ds-nav-link:hover { background: var(--surface-raised); } .ds-nav-link:focus-visible { outline: none; box-shadow: var(--focus); } .ds-nav-dot { width: 9px; height: 9px; border: 1px solid var(--accent); border-radius: 50%; background: var(--accent); }"
+    },
+    {
+      "name": "Sequence Staff",
+      "kind": "custom",
+      "refersTo": "sequence-staff",
+      "description": "A vertical staff aligns each paint reference with its numbered tutorial step.",
+      "html": "<ol class=\"ds-sequence\"><li><span class=\"ds-node\">01</span><span>Exact paint reference</span></li></ol>",
+      "css": ".ds-sequence { position: relative; display: flex; flex-direction: column-reverse; gap: 0; margin: 0; padding: 0; list-style: none; } .ds-sequence::before { position: absolute; top: 17px; bottom: 17px; left: 18px; width: 2px; background: var(--line-strong); content: ''; } .ds-sequence li { position: relative; display: flex; align-items: center; gap: 14px; min-height: 64px; color: var(--ink); font: 700 15px/1.4 'DM Sans', sans-serif; } .ds-node { z-index: 1; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--accent); border-radius: 50%; background: var(--surface); color: var(--accent-strong); font: 700 12px/1 'DM Sans', sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Hobby List — la partition de l’atelier",
+    "overview": "L’interface est un établi accueillant et précis pour suivre un tutoriel, une référence après l’autre. Son décor d’ardoise sombre laisse la priorité aux noms, marques, codes et prix ; le staff lavande rend la séquence visible sans transformer l’espace en tableau de bord.\n\nLes contrôles restent familiers et lisibles ; des bordures discrètes et des surfaces tonales donnent un léger relief aux panneaux. La lavande souligne les étapes et les actions principales, les prix gardent leur source et leur date de relevé, et les états vides indiquent la prochaine action utile.",
+    "keyCharacteristics": [
+      "Des surfaces sombres accueillantes avec un texte chaud et contrasté.",
+      "Un accent lavande discret qui porte la séquence du tutoriel.",
+      "Des contrôles familiers, des bordures légères et aucune ombre décorative."
+    ],
+    "rules": [
+      {
+        "name": "The Partition Rule",
+        "body": "La lavande sert à la navigation, aux actions et à la séquence ; elle ne remplace ni les couleurs de statut des boutiques ni celles des références de peinture.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reference Rule",
+        "body": "Garder les codes exacts en monospace et préserver leur orthographe et leur ponctuation.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tonal Lift Rule",
+        "body": "Distinguer les zones de travail par le contraste des surfaces et une bordure complète ; ne pas ajouter d’ombre ambiante aux panneaux ordinaires.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do garder lisibles la marque, le nom exact, la référence, la source du prix et sa date de relevé.",
+      "Do conserver la séquence visuelle du bas vers le haut et son ordre de liste sémantique.",
+      "Do utiliser la police, la palette et le traitement du focus clavier documentés."
+    ],
+    "donts": [
+      "Don't inventer des prix actuels ni laisser croire qu’une offre enregistrée est toujours valable.",
+      "Don't employer d’ombres lourdes, de dégradés ou de panneaux décoratifs autour de chaque élément.",
+      "Don't remplacer les codes exacts par des libellés stylisés mais ambigus."
+    ]
+  }
+}

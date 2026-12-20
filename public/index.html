@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171b24">
+    <meta name="description" content="Organise tes peintures de figurines par thème et vérifie les offres des boutiques françaises.">
+    <title>Atelier peinture — Mes listes</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Aller au contenu</a>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navigation principale">
+        <a class="brand" href="/" aria-label="Atelier peinture, accueil">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Atelier<br>peinture</span>
+        </a>
+        <div class="nav-group">
+          <p class="nav-heading">Espace</p>
+          <nav id="section-nav" class="section-nav" aria-label="Espace">
+            <button class="nav-link" type="button" data-action="navigate-page" data-page="collection" aria-current="false">
+              <span class="nav-dot" aria-hidden="true"></span>
+              Ma collection
+            </button>
+          </nav>
+        </div>
+        <div class="theme-heading">
+          <p class="nav-heading">Thèmes</p>
+          <button class="text-button" type="button" data-action="create-list">Nouvelle liste</button>
+        </div>
+        <nav id="theme-list" class="theme-list" aria-label="Listes de peinture"></nav>
+        <div class="sidebar-note">
+          <span class="status-light" aria-hidden="true"></span>
+          <p>Enregistré dans ce navigateur<br><span>Pas de compte, pas de synchronisation.</span></p>
+        </div>
+      </aside>
+      <main id="workspace" class="workspace" tabindex="-1">
+        <div class="loading-state" role="status">Chargement de tes listes…</div>
+      </main>
+    </div>
+    <div id="live-announcement" class="visually-hidden" aria-live="polite"></div>
+  </body>
+</html>
