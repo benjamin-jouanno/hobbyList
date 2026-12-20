@@ -986,23 +986,43 @@ function renderSearchResults(paint) {
       const offers = element("ul", "offer-list");
       for (const offer of store.offers) {
         const row = element("li", "saved-offer");
-        const line = element("div", "offer-line");
-        line.append(element("strong", "", offer.title));
-        line.append(
+        if (offer.imageUrl) {
+          const preview = externalLink("", offer.url, "product-preview");
+          const image = element("img", "", "");
+          image.src = offer.imageUrl;
+          image.alt = `Aperçu de ${offer.title}`;
+          image.loading = "lazy";
+          image.referrerPolicy = "no-referrer";
+          image.addEventListener("error", () => {
+            preview.replaceChildren(element("span", "", "Aperçu indisponible"));
+            preview.classList.add("product-preview-empty");
+          });
+          preview.append(image);
+          row.append(preview);
+        } else {
+          row.append(
+            element("div", "product-preview product-preview-empty", "Aperçu indisponible"),
+          );
+        }
+
+        const content = element("div", "saved-offer-content");
+        content.append(element("strong", "saved-offer-title", offer.title));
+        content.append(
           element(
             "span",
             "offer-price",
             offer.price === null ? "Prix non détecté" : formatPrice(offer.price),
           ),
         );
-        row.append(line);
-        if (offer.availability) row.append(element("p", "offer-detail", offer.availability));
+        if (offer.availability) {
+          content.append(element("p", "offer-detail", offer.availability));
+        }
 
         const actions = element("div", "offer-actions");
         actions.append(externalLink("Ouvrir chez le marchand ↗", offer.url));
         if (offer.price !== null) {
           actions.append(
-            button("Choisir cette offre", "save-offer", "inline-link", {
+            button("Choisir cette offre", "save-offer", "button subtle offer-select", {
               "data-paint-id": paint.id,
               "data-store-id": store.id,
               "data-title": offer.title,
@@ -1012,7 +1032,8 @@ function renderSearchResults(paint) {
             }),
           );
         }
-        row.append(actions);
+        content.append(actions);
+        row.append(content);
         offers.append(row);
       }
       item.append(offers);
