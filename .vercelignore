@@ -1,0 +1,6 @@
+.impeccable/
+DESIGN.md
+PRODUCT.md
+README.md
+server.js
+lib/*.test.js
