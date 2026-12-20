@@ -1,4 +1,8 @@
-import { findPaintColor } from "./paint-colors.js";
+import {
+  comparePaintColors,
+  findPaintColor,
+  getPaintColorDetails,
+} from "./paint-colors.js";
 import { findPaintListMatches } from "./paint-matching.js";
 import {
   findCollectionPaint,
@@ -38,6 +42,9 @@ const state = {
   selectedPage: "lists",
   collectionTab: "owned",
   collectionSearch: "",
+  collectionBrand: "",
+  collectionCategory: "",
+  collectionColorFamily: "",
   dataError: loadResult.error,
   collectionError: collectionLoadResult.error,
   persistenceError: "",
@@ -237,6 +244,14 @@ const ICON_SHAPES = {
     ["path", { d: "M8 6V4h8v2" }],
     ["path", { d: "m19 6-1 14H6L5 6" }],
     ["path", { d: "M10 11v5M14 11v5" }],
+  ],
+  "empty-pot": [
+    ["path", { d: "M5 7h14l-1 13H6L5 7Z" }],
+    ["path", { d: "M4 4h16v3H4z" }],
+  ],
+  check: [
+    ["circle", { cx: "12", cy: "12", r: "9" }],
+    ["path", { d: "m8 12 2.5 2.5L16.5 9" }],
   ],
 };
 
@@ -1153,17 +1168,51 @@ function renderCollectionAddDialog() {
   return dialog;
 }
 
+function getCollectionCategory(paint) {
+  const label = paint.note.trim();
+  const normalized = label.normalize("NFC").toLocaleLowerCase("fr-FR").replace(/\s+/g, " ");
+  return {
+    key: normalized ? `note:${normalized}` : "regular",
+    label: label || "Couleurs classiques",
+  };
+}
+
+function renderCollectionFilter(labelText, name, value, allLabel, options) {
+  const wrapper = element("div", "field collection-filter");
+  const label = element("label", "", labelText);
+  const select = document.createElement("select");
+  select.id = `collection-filter-${name}`;
+  select.dataset.collectionFilter = name;
+  label.htmlFor = select.id;
+  select.append(new Option(allLabel, ""));
+  for (const option of options) {
+    select.append(new Option(option.label, option.value));
+  }
+  select.value = value;
+  wrapper.append(label, select);
+  return wrapper;
+}
+
 function renderCollectionResults(results) {
   results.replaceChildren();
-  const query = state.collectionSearch.trim().toLocaleLowerCase("fr");
-  const paints = state.collection
+  const query = state.collectionSearch.trim().toLocaleLowerCase("fr-FR");
+  const entries = state.collection
     .filter((paint) => paint.status === state.collectionTab)
-    .filter((paint) =>
-      [paint.name, paint.brand, paint.reference]
+    .map((paint) => ({
+      paint,
+      category: getCollectionCategory(paint),
+      color: getPaintColorDetails(paint),
+    }));
+  const paints = entries
+    .filter(({ paint, category, color }) =>
+      [paint.name, paint.brand, paint.reference, paint.note, color.family]
         .join(" ")
-        .toLocaleLowerCase("fr")
+        .toLocaleLowerCase("fr-FR")
         .includes(query),
-    );
+    )
+    .filter(({ paint }) => !state.collectionBrand || paint.brand === state.collectionBrand)
+    .filter(({ category }) => !state.collectionCategory || category.key === state.collectionCategory)
+    .filter(({ color }) => !state.collectionColorFamily || color.family === state.collectionColorFamily);
 
   results.append(
     element(
@@ -1176,8 +1225,8 @@ function renderCollectionResults(results) {
     const empty = element(
       "div",
       "collection-empty",
-      query
-        ? `Aucune peinture ne correspond à « ${state.collectionSearch.trim()} ».`
+      entries.length
+        ? "Aucune peinture ne correspond à ces filtres."
         : state.collectionTab === "empty"
           ? "Aucun pot vide pour le moment."
           : "Aucune peinture en réserve. Ajoute une peinture ou marque-la comme achetée depuis une liste.",
@@ -1186,69 +1235,139 @@ function renderCollectionResults(results) {
     return;
   }
 
-  const list = element("ul", "collection-list");
-  for (const paint of paints) {
-    const row = element("li", "collection-row");
-    const heading = element("div", "collection-card-heading");
-    const title = element("div", "collection-title");
-    const name = element("p", "paint-name");
-    name.append(document.createTextNode(paint.name), renderPaintSwatch(paint, "collection"));
-    title.append(name);
-
-    const meta = element("div", "paint-meta");
-    meta.append(element("span", "", paint.brand));
-    if (paint.reference) meta.append(element("span", "paint-reference", paint.reference));
-    if (paint.note) meta.append(element("span", "", paint.note));
-    title.append(meta);
-
-    const status = paint.status === "owned" ? "En réserve" : "Pot vide";
-    const stateLabel = element(
-      "span",
-      `inventory-status ${paint.status}`,
-      status,
-    );
-    heading.append(title, stateLabel);
-    row.append(heading);
-
-    const offer = paint.offers[0];
-    if (offer) {
-      const offerDetails = element("div", "collection-offer");
-      offerDetails.append(
-        element(
-          "p",
-          "",
-          `Offre de référence : ${formatPrice(offer.price)} · ${offer.storeName} · ${formatDate(offer.checkedAt)}`,
-        ),
-        iconLink(
-          `Voir l’offre de référence pour ${paint.name} chez ${offer.storeName}`,
-          offer.url,
-          "external",
-          "inline-link",
-        ),
-      );
-      row.append(offerDetails);
+  const categories = new Map();
+  for (const entry of paints) {
+    if (!categories.has(entry.category.key)) {
+      categories.set(entry.category.key, {
+        ...entry.category,
+        families: new Map(),
+      });
     }
-
-    const actions = element("div", "collection-row-actions");
-    actions.append(
-      button(
-        paint.status === "owned" ? "Marquer comme vide" : "Marquer achetée",
-        paint.status === "owned" ? "mark-empty" : "mark-collection-owned",
-        "button secondary collection-status-action",
-        { "data-collection-id": paint.id },
-      ),
-      iconButton(
-        `Retirer ${paint.name} de la collection`,
-        "delete-collection-paint",
-        "trash",
-        { "data-collection-id": paint.id },
-        "icon-button icon-button-danger",
-      ),
-    );
-    row.append(actions);
-    list.append(row);
+    const category = categories.get(entry.category.key);
+    if (!category.families.has(entry.color.family)) {
+      category.families.set(entry.color.family, {
+        label: entry.color.family,
+        order: entry.color.familyOrder,
+        paints: [],
+      });
+    }
+    category.families.get(entry.color.family).paints.push(entry);
   }
-  results.append(list);
+
+  const categorySections = element("div", "collection-color-categories");
+  const sortedCategories = [...categories.values()].sort((left, right) => {
+    if (left.key === "regular") return -1;
+    if (right.key === "regular") return 1;
+    return left.label.localeCompare(right.label, "fr-FR");
+  });
+  for (const category of sortedCategories) {
+    const categorySection = element("section", "collection-color-category");
+    const categoryTitle = element("h2", "collection-category-title", category.label);
+    categorySection.append(categoryTitle);
+    const families = [...category.families.values()].sort((left, right) => left.order - right.order);
+    for (const family of families) {
+      const familySection = element("section", "collection-color-family");
+      familySection.append(element("h3", "collection-family-title", family.label));
+      const list = element("ul", "collection-list");
+      for (const entry of family.paints.sort((left, right) =>
+        comparePaintColors(left.paint, right.paint),
+      )) {
+        const { paint, color } = entry;
+        const row = element("li", "collection-row");
+        const preview = element(
+          "div",
+          `collection-color-preview${color.hex ? "" : " collection-color-preview-unknown"}`,
+        );
+        if (color.hex) preview.style.backgroundColor = color.hex;
+        preview.setAttribute("role", "img");
+        preview.setAttribute(
+          "aria-label",
+          color.hex ? `Nuance ${color.hex}` : "Nuance non répertoriée",
+        );
+        row.append(preview);
+
+        const content = element("div", "collection-card-content");
+        const heading = element("div", "collection-card-heading");
+        const title = element("div", "collection-title");
+        const name = element("p", "paint-name");
+        name.append(document.createTextNode(paint.name), renderPaintSwatch(paint, "collection"));
+        title.append(name);
+
+        const meta = element("div", "paint-meta");
+        meta.append(element("span", "", paint.brand));
+        if (paint.reference) meta.append(element("span", "paint-reference", paint.reference));
+        if (color.hex) meta.append(element("span", "paint-reference", color.hex));
+        title.append(meta);
+
+        const status = paint.status === "owned" ? "En réserve" : "Pot vide";
+        const stateLabel = element("span", `inventory-status ${paint.status}`, status);
+        heading.append(title, stateLabel);
+        content.append(heading);
+
+        const offer = paint.offers[0];
+        if (offer) {
+          const offerDetails = element("div", "collection-offer");
+          offerDetails.append(element("strong", "collection-offer-price", formatPrice(offer.price)));
+          content.append(offerDetails);
+        }
+
+        const actions = element("div", "collection-row-actions");
+        if (offer) {
+          const productLink = iconLink(
+            `Ouvrir la fiche produit de ${paint.name} chez ${offer.storeName}`,
+            offer.url,
+            "external",
+            "icon-button collection-product-link",
+          );
+          productLink.dataset.tooltip = "Ouvrir la fiche produit";
+          productLink.removeAttribute("title");
+          actions.append(productLink);
+        } else {
+          const chooseProduct = iconButton(
+            `Choisir un produit pour ${paint.name}`,
+            "search-collection-paint",
+            "search",
+            { "data-collection-id": paint.id },
+            "icon-button collection-product-link",
+          );
+          chooseProduct.dataset.tooltip = "Choisir un produit";
+          chooseProduct.removeAttribute("title");
+          actions.append(chooseProduct);
+        }
+        const statusAction = iconButton(
+          paint.status === "owned" ? "Marquer comme vide" : "Marquer achetée",
+          paint.status === "owned" ? "mark-empty" : "mark-collection-owned",
+          paint.status === "owned" ? "empty-pot" : "check",
+          { "data-collection-id": paint.id },
+          `icon-button collection-status-action ${
+            paint.status === "owned" ? "collection-mark-empty" : "collection-mark-owned"
+          }`,
+        );
+        statusAction.dataset.tooltip =
+          paint.status === "owned"
+            ? "Marquer ce pot comme vide"
+            : "Marquer cette peinture comme achetée";
+        statusAction.removeAttribute("title");
+        const deleteAction = iconButton(
+          `Retirer ${paint.name} de la collection`,
+          "delete-collection-paint",
+          "trash",
+          { "data-collection-id": paint.id },
+          "icon-button icon-button-danger",
+        );
+        deleteAction.dataset.tooltip = "Supprimer de la collection";
+        deleteAction.removeAttribute("title");
+        actions.append(statusAction, deleteAction);
+        content.append(actions);
+        row.append(content);
+        list.append(row);
+      }
+      familySection.append(list);
+      categorySection.append(familySection);
+    }
+    categorySections.append(categorySection);
+  }
+  results.append(categorySections);
 }
 
 function renderCollectionWorkspace() {
@@ -1290,15 +1409,79 @@ function renderCollectionWorkspace() {
 
   if (state.collectionError) return;
 
+  const validBrands = new Set(state.collection.map((paint) => paint.brand));
+  const validCategories = new Set(
+    state.collection.map((paint) => getCollectionCategory(paint).key),
+  );
+  const validFamilies = new Set(
+    state.collection.map((paint) => getPaintColorDetails(paint).family),
+  );
+  if (!validBrands.has(state.collectionBrand)) state.collectionBrand = "";
+  if (!validCategories.has(state.collectionCategory)) state.collectionCategory = "";
+  if (!validFamilies.has(state.collectionColorFamily)) state.collectionColorFamily = "";
+
   const toolbar = element("div", "collection-toolbar");
   const searchField = makeField("Rechercher dans ma collection", "collection-search", state.collectionSearch, {
     type: "search",
     placeholder: "Nom, marque ou référence",
-    full: true,
   });
   const searchInput = searchField.querySelector("input");
   searchInput.dataset.collectionSearch = "true";
   toolbar.append(searchField);
+
+  const brands = [...new Set(state.collection.map((paint) => paint.brand))].sort((a, b) =>
+    a.localeCompare(b, "fr-FR"),
+  );
+  const categoriesByKey = new Map();
+  const familiesByName = new Map();
+  for (const paint of state.collection) {
+    const category = getCollectionCategory(paint);
+    if (!categoriesByKey.has(category.key)) categoriesByKey.set(category.key, category.label);
+    const color = getPaintColorDetails(paint);
+    if (!familiesByName.has(color.family)) {
+      familiesByName.set(color.family, { label: color.family, order: color.familyOrder });
+    }
+  }
+  const categoryOptions = [...categoriesByKey.entries()]
+    .map(([value, label]) => ({ value, label }))
+    .sort((left, right) => {
+      if (left.value === "regular") return -1;
+      if (right.value === "regular") return 1;
+      return left.label.localeCompare(right.label, "fr-FR");
+    });
+  const familyOptions = [...familiesByName.values()]
+    .sort((left, right) => left.order - right.order)
+    .map(({ label }) => ({ value: label, label }));
+  const filters = element("div", "collection-filters");
+  filters.append(
+    renderCollectionFilter(
+      "Marque",
+      "brand",
+      state.collectionBrand,
+      "Toutes les marques",
+      brands.map((brand) => ({ value: brand, label: brand })),
+    ),
+    renderCollectionFilter(
+      "Catégorie",
+      "category",
+      state.collectionCategory,
+      "Toutes les catégories",
+      categoryOptions,
+    ),
+    renderCollectionFilter(
+      "Famille de couleur",
+      "colorFamily",
+      state.collectionColorFamily,
+      "Toutes les couleurs",
+      familyOptions,
+    ),
+  );
+  if (state.collectionBrand || state.collectionCategory || state.collectionColorFamily) {
+    filters.append(
+      button("Réinitialiser les filtres", "reset-collection-filters", "button secondary subtle"),
+    );
+  }
+  toolbar.append(filters);
 
   const tabList = element("div", "collection-tabs");
   tabList.setAttribute("role", "group");
@@ -2085,6 +2268,10 @@ function handleAction(buttonNode) {
     state.form = null;
     state.search = null;
     state.notice = "";
+  } else if (action === "reset-collection-filters") {
+    state.collectionBrand = "";
+    state.collectionCategory = "";
+    state.collectionColorFamily = "";
   } else if (action === "create-list") {
     state.selectedPage = "lists";
     state.form = { type: "create-list" };
@@ -2126,6 +2313,10 @@ function handleAction(buttonNode) {
   else if (action === "cancel-form") state.form = null;
   else if (action === "search-paint") {
     searchPaint(paintId);
+    return;
+  } else if (action === "search-collection-paint") {
+    if (state.collectionError) return;
+    searchPaint(collectionId, "collection");
     return;
   } else if (action === "remove-offer") {
     removeOffer(paintId, offerId);
@@ -2203,6 +2394,19 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("change", (event) => {
   const input = event.target;
+  if (input instanceof HTMLSelectElement && input.dataset.collectionFilter) {
+    if (input.dataset.collectionFilter === "brand") state.collectionBrand = input.value;
+    else if (input.dataset.collectionFilter === "category") {
+      state.collectionCategory = input.value;
+    } else if (input.dataset.collectionFilter === "colorFamily") {
+      state.collectionColorFamily = input.value;
+    } else {
+      return;
+    }
+    const results = workspace.querySelector(".collection-results");
+    if (results) renderCollectionResults(results);
+    return;
+  }
   if (
     !(input instanceof HTMLInputElement) ||
     input.dataset.paintColorPicker !== "true" ||

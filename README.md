@@ -38,6 +38,8 @@ Le total d’une liste additionne les offres actuellement enregistrées. Les pei
 
 La collection, accessible depuis la navigation latérale, regroupe les peintures en réserve et les pots vides. Recherche par nom, marque ou référence, puis utilise les onglets pour afficher les peintures en réserve ou vides. L’ajout manuel reprend le formulaire et la recherche d’offres des listes d’achat.
 
+Les peintures s’affichent en panneaux, regroupées par catégorie (le champ « Étape ou note » ; sans note, la catégorie est « Couleurs classiques »), puis par famille de couleur calculée depuis leur hexadécimal. Les filtres permettent de réduire l’affichage par marque, catégorie et famille de couleur.
+
 Les peintures d’une même marque et d’un même nom sont considérées comme identiques dans la collection, même si leurs références diffèrent. Depuis une liste, « Marquer achetée » ajoute la peinture à la collection ; les prix correspondants sont alors exclus du total. Depuis la collection, « Marquer comme vide » réactive ces prix dans toutes les listes correspondantes. Retirer une peinture de la collection demande confirmation et réactive également son prix dans les listes correspondantes.
 
 La collection et les listes restent enregistrées uniquement dans le navigateur.
