@@ -1,32 +1,32 @@
-function normalize(value) {
+export function normalizePaintText(value) {
   return typeof value === "string"
     ? value.trim().toLocaleLowerCase("fr").replace(/\s+/g, " ")
     : "";
 }
 
-function normalizeBrand(value) {
-  const brand = normalize(value);
+export function normalizePaintBrand(value) {
+  const brand = normalizePaintText(value);
   return brand === "ak" ? "ak interactive" : brand;
 }
 
 export function isSamePaint(first, second) {
   if (!isSameCollectionPaint(first, second)) return false;
 
-  const firstReference = normalize(first.reference);
-  const secondReference = normalize(second.reference);
+  const firstReference = normalizePaintText(first.reference);
+  const secondReference = normalizePaintText(second.reference);
   return !firstReference || !secondReference || firstReference === secondReference;
 }
 
 export function isSameCollectionPaint(first, second) {
   if (!first || !second) return false;
 
-  const firstName = normalize(first.name);
-  const secondName = normalize(second.name);
+  const firstName = normalizePaintText(first.name);
+  const secondName = normalizePaintText(second.name);
   return Boolean(
     firstName &&
       secondName &&
       firstName === secondName &&
-      normalizeBrand(first.brand) === normalizeBrand(second.brand),
+      normalizePaintBrand(first.brand) === normalizePaintBrand(second.brand),
   );
 }
 

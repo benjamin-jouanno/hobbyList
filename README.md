@@ -53,3 +53,9 @@ Un petit nuancier hors ligne affiche une pastille après les noms reconnus, en f
 La pastille neutre est interactive : elle ouvre le sélecteur de couleur du navigateur et enregistre la nuance choisie dans la liste locale. Les peintures identiques déjà présentes dans une autre liste ou en double dans la liste actuelle affichent un badge qui ouvre la liste ou l’occurrence correspondante.
 
 Les valeurs répertoriées proviennent de [Paintdex](https://github.com/s10-steve/paintdex), sous licence MIT, qui crédite notamment [miniature-paints](https://github.com/Arcturus5404/miniature-paints), également sous licence MIT.
+
+## Alternatives entre marques
+
+Chaque peinture d’une liste peut afficher les correspondances les plus proches des autres marques prises en charge. La fenêtre montre la meilleure correspondance de chaque gamme et indique les peintures déjà en réserve ou présentes dans une autre liste. Choisir une alternative remplace la peinture dans cette liste en conservant son étape ou sa note, actualise la pastille avec la nuance estimée du candidat et retire les offres de l’ancienne peinture.
+
+Les suggestions sont des approximations basées sur les couleurs d’écran et la distance CIEDE2000, pas des équivalences garanties. Le type de produit (lavis, métal, vernis…) et l’opacité ne sont pas pris en compte : vérifie la gamme avant de remplacer une peinture. La référence de marque (puis le nom) est recherchée en priorité dans le catalogue ; le nuancier intégré sert de secours avant la couleur personnalisée. Le catalogue hors ligne comprend les gammes AK Interactive, Citadel, Green Stuff World, The Army Painter et Vallejo. L’attribution et la licence des données sont dans [`public/paint-equivalents-license.txt`](./public/paint-equivalents-license.txt) ; les correspondances sont calculées depuis la sélection de données publiée par [Paint Equivalents](https://github.com/PauloSalum/paint-equivalents).

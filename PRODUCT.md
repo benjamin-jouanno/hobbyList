@@ -37,16 +37,19 @@ The hobbyist watches Patreon-linked painting tutorials, records exact paint name
 - A small paint swatch follows recognized paint names. Matching prefers brand and exact reference, then an unambiguous exact name; unmatched paints show a neutral placeholder. Community color values are approximate.
 - A neutral or manually selected swatch opens a native color picker; selected hex values persist with the paint in local storage.
 - Exact duplicate paints across lists are marked with a badge that opens the other list. Duplicates in the current list can be focused directly from their badge.
+- A shopping-list paint can show the closest color match in each other supported paint range. Owned candidates are marked green and candidates in other lists orange. Choosing one replaces the current paint while preserving its list identity and note, adopts the candidate's estimated swatch, and removes its old offers.
+- Cross-brand alternatives are approximate color-distance suggestions only. Resolve the source color by bundled brand/reference/name first, then built-in colors, and saved custom colors last. Range type, finish, opacity, and functional equivalence are not verified; the modal warns users to check before replacing a paint.
 - Deleting a list or paint requires confirmation in an accessible modal; cancelling leaves local data unchanged.
 - Online searches include only Amazon France and L'Antre Temps for now. My Hobby Place and Philibert remain available for manual offers.
 - The user chose live price lookup by extracting publicly accessible shop pages. Do not sign in, bypass access controls, or present stale or unavailable prices as current; show the source and check time and surface retrieval failures.
 - Lists and the paint collection are stored in the user's browser only; they are not synchronized between devices.
 - Paint color values are sourced from Paintdex (MIT), which also credits miniature-paints (MIT).
+- The cross-brand alternative snapshot is derived from Paint Equivalents (MIT data), includes AK Interactive, Citadel, Green Stuff World, The Army Painter, and Vallejo, and must retain the bundled attribution and license notice.
 - A retailer's page structure or access rules may prevent a live result. No API credentials, retailer permission, or Patreon source links have been supplied.
 
 ## Evidence on Hand
 
-The user supplied the four preferred retailer names and URLs for L'Antre Temps, My Hobby Place, and Philibert. No tutorial links, paint catalogue, or verified price data has been supplied; do not fabricate real tutorial content or current offers.
+The user supplied the four preferred retailer names and URLs for L'Antre Temps, My Hobby Place, and Philibert. No tutorial links, user-provided paint catalogue, or verified price data has been supplied. The third-party cross-brand dataset is only a source of approximate color matches; do not present its results as verified equivalences or fabricate tutorial content or current offers.
 
 ## Product Principles
 

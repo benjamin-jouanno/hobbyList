@@ -9,6 +9,10 @@ import {
   getListPriceSummary,
   isPaintOwned,
 } from "./paint-collection.js";
+import {
+  findPaintAlternatives,
+  replacePaintWithAlternative,
+} from "./paint-alternatives.js";
 
 const STORAGE_KEY = "hobbyList.v1";
 const COLLECTION_STORAGE_KEY = "hobbyList.collection.v1";
@@ -52,8 +56,11 @@ const state = {
   notice: "",
   form: null,
   search: null,
+  alternatives: null,
   confirmation: null,
 };
+
+let paintAlternativesCatalogPromise = null;
 
 function isPaint(value) {
   return (
@@ -229,6 +236,12 @@ const ICON_SHAPES = {
   search: [
     ["circle", { cx: "11", cy: "11", r: "7" }],
     ["path", { d: "m20 20-4-4" }],
+  ],
+  swap: [
+    ["path", { d: "M16 3 20 7l-4 4" }],
+    ["path", { d: "M4 7h16" }],
+    ["path", { d: "m8 21-4-4 4-4" }],
+    ["path", { d: "M20 17H4" }],
   ],
   edit: [
     ["path", { d: "M12 20h9" }],
@@ -853,6 +866,11 @@ function renderSequence(list) {
 
     const actions = element("div", "paint-actions");
     actions.append(
+      iconButton(`Voir les alternatives à ${paint.name}`, "find-paint-alternatives", "swap", {
+        "data-paint-id": paint.id,
+      }),
+    );
+    actions.append(
       iconButton(`Rechercher les offres pour ${paint.name}`, "search-paint", "search", {
         "data-paint-id": paint.id,
       }),
@@ -1079,6 +1097,298 @@ function searchedPaint() {
   }
   const list = state.lists.find((item) => item.id === search.listId);
   return list?.paints.find((item) => item.id === search.paintId) ?? null;
+}
+
+function isPaintAlternativeRecord(value) {
+  return Boolean(
+    value &&
+      typeof value.id === "string" &&
+      typeof value.brand === "string" &&
+      typeof value.reference === "string" &&
+      typeof value.range === "string" &&
+      typeof value.name === "string" &&
+      /^#[\da-f]{6}$/i.test(value.hex) &&
+      Array.isArray(value.lab) &&
+      value.lab.length === 3 &&
+      value.lab.every(Number.isFinite),
+  );
+}
+
+function loadPaintAlternativesCatalog() {
+  if (!paintAlternativesCatalogPromise) {
+    paintAlternativesCatalogPromise = fetch("/paint-equivalents.json")
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((catalog) => {
+        if (!Array.isArray(catalog) || !catalog.every(isPaintAlternativeRecord)) {
+          throw new TypeError("Le format de la base de couleurs n’est pas reconnu.");
+        }
+        return catalog;
+      })
+      .catch((error) => {
+        paintAlternativesCatalogPromise = null;
+        throw error;
+      });
+  }
+  return paintAlternativesCatalogPromise;
+}
+
+function openPaintAlternatives(paintId) {
+  const list = currentList();
+  const paint = list?.paints.find((item) => item.id === paintId);
+  if (!list || !paint) return;
+
+  const requestId = makeId();
+  state.alternatives = {
+    listId: list.id,
+    paintId,
+    requestId,
+    loading: true,
+    error: "",
+    hasSourceColor: false,
+    candidates: [],
+  };
+  state.form = null;
+  state.search = null;
+  state.notice = "";
+  render();
+
+  loadPaintAlternativesCatalog()
+    .then((catalog) => {
+      if (state.alternatives?.requestId !== requestId) return;
+      const current = state.lists
+        .find((item) => item.id === list.id)
+        ?.paints.find((item) => item.id === paintId);
+      if (!current) {
+        state.alternatives = null;
+        render();
+        return;
+      }
+
+      const result = findPaintAlternatives(current, catalog);
+      state.alternatives = {
+        listId: list.id,
+        paintId,
+        requestId,
+        loading: false,
+        error: "",
+        hasSourceColor: result.hasSourceColor,
+        candidates: result.alternatives,
+      };
+      render();
+    })
+    .catch((error) => {
+      if (state.alternatives?.requestId !== requestId) return;
+      state.alternatives = {
+        ...state.alternatives,
+        loading: false,
+        error: `Impossible de charger les alternatives : ${error.message}`,
+      };
+      render();
+    });
+}
+
+function closePaintAlternatives() {
+  const paintId = state.alternatives?.paintId;
+  state.alternatives = null;
+  render();
+  if (paintId) focusPaintAction("find-paint-alternatives", paintId);
+}
+
+function formatColorDistance(distance) {
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(distance);
+}
+
+function renderPaintAlternativeCard(candidate, sourcePaint, list) {
+  const collectionPaint = state.collectionError
+    ? null
+    : findCollectionPaint(candidate, state.collection);
+  const isOwned = collectionPaint?.status === "owned";
+  const isEmpty = collectionPaint?.status === "empty";
+  const inventoryUnknown = Boolean(state.collectionError);
+  const otherListNames = findPaintListMatches(candidate, state.lists, list.id)
+    .filter((match) => !match.isCurrent)
+    .map((match) => match.listName);
+  const statuses = [];
+  if (isOwned) statuses.push("déjà en réserve");
+  if (isEmpty) statuses.push("pot vide dans la collection");
+  if (inventoryUnknown) statuses.push("état de la collection indisponible");
+  if (otherListNames.length) statuses.push(`présente dans ${otherListNames.join(", ")}`);
+
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "paint-alternative-card";
+  card.dataset.action = "select-paint-alternative";
+  card.dataset.alternativeId = candidate.id;
+  card.dataset.owned = String(isOwned);
+  card.dataset.inOtherList = String(otherListNames.length > 0);
+  const accessibleLabel = [
+    `Remplacer ${sourcePaint.name} par ${candidate.name}`,
+    `${candidate.brand}, gamme ${candidate.range}`,
+    `écart couleur ${formatColorDistance(candidate.distance)}`,
+  ].join(", ");
+  card.setAttribute(
+    "aria-label",
+    statuses.length ? `${accessibleLabel}. ${statuses.join(". ")}.` : accessibleLabel,
+  );
+
+  const swatch = element("span", "paint-alternative-swatch");
+  swatch.style.backgroundColor = candidate.hex;
+  swatch.setAttribute("aria-hidden", "true");
+  const copy = element("span", "paint-alternative-copy");
+  copy.append(element("strong", "paint-alternative-name", candidate.name));
+  const details = element("span", "paint-alternative-details");
+  details.append(element("span", "", candidate.brand));
+  details.append(element("span", "", candidate.range));
+  if (candidate.reference) details.append(element("span", "", candidate.reference));
+  copy.append(details);
+
+  const side = element("span", "paint-alternative-side");
+  side.append(
+    element(
+      "span",
+      "paint-alternative-distance",
+      `ΔE ${formatColorDistance(candidate.distance)}`,
+    ),
+  );
+  if (isOwned) {
+    side.append(element("span", "alternative-status owned", "En réserve"));
+  }
+  if (isEmpty) {
+    side.append(element("span", "alternative-status empty", "Pot vide"));
+  }
+  if (inventoryUnknown) {
+    side.append(element("span", "alternative-status empty", "Réserve inconnue"));
+  }
+  if (otherListNames.length) {
+    side.append(
+      element(
+        "span",
+        "alternative-status in-other-list",
+        `Autre liste${otherListNames.length === 1 ? "" : "s"} : ${otherListNames.join(", ")}`,
+      ),
+    );
+  }
+
+  card.append(swatch, copy, side);
+  return card;
+}
+
+function renderPaintAlternativesDialog() {
+  const selection = state.alternatives;
+  if (!selection) return null;
+  const list = state.lists.find((item) => item.id === selection.listId);
+  const paint = list?.paints.find((item) => item.id === selection.paintId);
+  if (!list || !paint) return null;
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "paint-alternatives-dialog";
+  dialog.setAttribute("aria-labelledby", "paint-alternatives-title");
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closePaintAlternatives();
+  });
+
+  const header = element("div", "paint-alternatives-header");
+  const titleGroup = element("div");
+  const title = element("h2", "", `Alternatives à ${paint.name}`);
+  title.id = "paint-alternatives-title";
+  titleGroup.append(title);
+  titleGroup.append(
+    element(
+      "p",
+      "",
+      `${paint.brand}${paint.reference ? ` · ${paint.reference}` : ""}`,
+    ),
+  );
+  header.append(titleGroup, button("Fermer", "close-paint-alternatives", "button secondary"));
+  dialog.append(header);
+
+  const introduction = element(
+    "p",
+    "paint-alternatives-intro",
+    [
+      "Suggestions approximatives classées par écart de couleur. La meilleure correspondance de chaque gamme est affichée ;",
+      "un écart plus faible indique une teinte plus proche, pas une équivalence garantie.",
+      "Le type de produit (lavis, métal, vernis…) et l’opacité ne sont pas pris en compte.",
+    ].join(" "),
+  );
+  dialog.append(introduction);
+
+  const notice = element("p", "paint-alternatives-replacement-note");
+  notice.append(
+    document.createTextNode(
+      "Choisir une peinture la remplacera dans cette liste en conservant l’étape ou la note. Les offres enregistrées seront retirées et la pastille adoptera la nuance estimée de la correspondance. ",
+    ),
+  );
+  const licenseLink = element("a", "", "Données et licence");
+  licenseLink.href = "/paint-equivalents-license.txt";
+  licenseLink.target = "_blank";
+  licenseLink.rel = "noopener noreferrer";
+  notice.append(licenseLink);
+  dialog.append(notice);
+
+  const legend = element("div", "paint-alternatives-legend");
+  legend.append(element("span", "alternative-status owned", "En réserve"));
+  legend.append(element("span", "alternative-status in-other-list", "Dans une autre liste"));
+  if (state.collectionError) {
+    legend.append(element("span", "alternative-status empty", "Réserve inconnue"));
+  }
+  dialog.append(legend);
+
+  if (selection.loading) {
+    const loading = element("p", "loading-row", "Chargement des peintures alternatives…");
+    loading.setAttribute("role", "status");
+    dialog.append(loading);
+    return dialog;
+  }
+
+  if (selection.error) {
+    const error = element("p", "page-alert error", selection.error);
+    error.setAttribute("role", "alert");
+    dialog.append(error, button("Réessayer", "retry-paint-alternatives", "button"));
+    return dialog;
+  }
+
+  if (!selection.hasSourceColor) {
+    dialog.append(
+      element(
+        "p",
+        "paint-alternatives-empty",
+        "Aucune nuance connue pour cette peinture. Ajoute une couleur personnalisée à sa fiche pour rechercher des teintes proches.",
+      ),
+    );
+    return dialog;
+  }
+
+  if (!selection.candidates.length) {
+    dialog.append(
+      element("p", "paint-alternatives-empty", "Aucune alternative disponible dans les autres marques."),
+    );
+    return dialog;
+  }
+
+  const groups = new Map();
+  for (const candidate of selection.candidates) {
+    if (!groups.has(candidate.brand)) groups.set(candidate.brand, []);
+    groups.get(candidate.brand).push(candidate);
+  }
+
+  const results = element("div", "paint-alternatives-results");
+  for (const brand of [...groups.keys()].sort((left, right) => left.localeCompare(right, "fr"))) {
+    const section = element("section", "paint-alternative-brand");
+    section.append(element("h3", "", brand));
+    const cards = element("div", "paint-alternative-grid");
+    for (const candidate of groups.get(brand)) {
+      cards.append(renderPaintAlternativeCard(candidate, paint, list));
+    }
+    section.append(cards);
+    results.append(section);
+  }
+  dialog.append(results);
+  return dialog;
 }
 
 function renderOffersDialog() {
@@ -1530,6 +1840,14 @@ function focusAction(action) {
   });
 }
 
+function focusPaintAction(action, paintId) {
+  requestAnimationFrame(() => {
+    [...workspace.querySelectorAll(`[data-action="${action}"]`)]
+      .find((item) => item.dataset.paintId === paintId)
+      ?.focus();
+  });
+}
+
 function closeConfirmation() {
   const confirmation = state.confirmation;
   state.confirmation = null;
@@ -1672,6 +1990,12 @@ function renderListWorkspace(list) {
   if (confirmationDialog) {
     workspace.append(confirmationDialog);
     confirmationDialog.showModal();
+  } else if (state.alternatives) {
+    const dialog = renderPaintAlternativesDialog();
+    if (dialog) {
+      workspace.append(dialog);
+      dialog.showModal();
+    }
   } else {
     const dialog = renderOffersDialog();
     if (dialog) {
@@ -1710,6 +2034,45 @@ function render() {
 function updateList(listId, update) {
   const next = state.lists.map((list) => (list.id === listId ? update(list) : list));
   return persistLists(next);
+}
+
+function selectPaintAlternative(alternativeId) {
+  const selection = state.alternatives;
+  const list = state.lists.find((item) => item.id === selection?.listId);
+  const paint = list?.paints.find((item) => item.id === selection?.paintId);
+  const alternative = selection?.candidates.find((item) => item.id === alternativeId);
+  if (!list || !paint || !alternative) {
+    state.notice = "Cette alternative n’est plus disponible.";
+    announce(state.notice);
+    state.alternatives = null;
+    render();
+    return;
+  }
+
+  const replacement = replacePaintWithAlternative(paint, alternative);
+  if (
+    !updateList(list.id, (current) => ({
+      ...current,
+      paints: current.paints.map((item) => (item.id === paint.id ? replacement : item)),
+    }))
+  ) {
+    focusAction("select-paint-alternative");
+    return;
+  }
+
+  state.alternatives = null;
+  const removedDetails = [
+    paint.offers.length ? "Les offres enregistrées ont été retirées." : "",
+    paint.customColor ? "La nuance personnalisée a été remplacée par la nuance estimée." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  state.notice = `${paint.name} a été remplacée par ${alternative.name} (${alternative.brand}).${
+    removedDetails ? ` ${removedDetails}` : ""
+  }`;
+  announce(state.notice);
+  render();
+  focusPaintAction("find-paint-alternatives", paint.id);
 }
 
 function savePaintColor(paintId, value, source = "list") {
@@ -2042,6 +2405,7 @@ async function searchPaint(paintId, source = "list") {
 
   if (source === "list") state.selectedPaintId = paint.id;
   state.form = null;
+  state.alternatives = null;
   state.notice = "";
   const requestId = makeId();
   state.search = {
@@ -2267,6 +2631,7 @@ function handleAction(buttonNode) {
     state.selectedPage = page;
     state.form = null;
     state.search = null;
+    state.alternatives = null;
     state.notice = "";
   } else if (action === "reset-collection-filters") {
     state.collectionBrand = "";
@@ -2275,6 +2640,7 @@ function handleAction(buttonNode) {
   } else if (action === "create-list") {
     state.selectedPage = "lists";
     state.form = { type: "create-list" };
+    state.alternatives = null;
   } else if (action === "select-collection-tab") {
     if (!["owned", "empty"].includes(tab)) return;
     state.collectionTab = tab;
@@ -2285,6 +2651,7 @@ function handleAction(buttonNode) {
     state.collectionTab = "owned";
     state.form = { type: "create-collection-paint" };
     state.search = null;
+    state.alternatives = null;
   } else if (action === "mark-owned") {
     markPaintOwned(listId, paintId);
     return;
@@ -2300,16 +2667,33 @@ function handleAction(buttonNode) {
     state.selectedPaintId = state.lists.find((list) => list.id === listId)?.paints[0]?.id ?? null;
     state.form = null;
     state.search = null;
+    state.alternatives = null;
     state.notice = "";
   } else if (action === "open-paint-list") {
     openPaintList(listId, paintId);
+    return;
+  } else if (action === "find-paint-alternatives") {
+    openPaintAlternatives(paintId);
+    return;
+  } else if (action === "close-paint-alternatives") {
+    closePaintAlternatives();
+    return;
+  } else if (action === "retry-paint-alternatives") {
+    const targetPaintId = state.alternatives?.paintId;
+    if (targetPaintId) openPaintAlternatives(targetPaintId);
+    return;
+  } else if (action === "select-paint-alternative") {
+    selectPaintAlternative(buttonNode.dataset.alternativeId);
     return;
   } else if (action === "edit-list") state.form = { type: "edit-list" };
   else if (action === "create-paint") {
     state.selectedPage = "lists";
     state.form = { type: "create-paint" };
-  } else if (action === "edit-paint") state.form = { type: "edit-paint", paintId };
-  else if (action === "close-offers") state.search = null;
+    state.alternatives = null;
+  } else if (action === "edit-paint") {
+    state.form = { type: "edit-paint", paintId };
+    state.alternatives = null;
+  } else if (action === "close-offers") state.search = null;
   else if (action === "cancel-form") state.form = null;
   else if (action === "search-paint") {
     searchPaint(paintId);
