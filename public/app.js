@@ -1725,11 +1725,11 @@ function renderCollectionResults(results) {
         content.append(heading);
 
         const offer = paint.offers[0];
-        if (offer) {
-          const offerDetails = element("div", "collection-offer");
-          offerDetails.append(element("strong", "collection-offer-price", formatPrice(offer.price)));
-          content.append(offerDetails);
-        }
+        const offerDetails = element("div", "collection-offer");
+        offerDetails.append(offer
+          ? element("strong", "collection-offer-price", formatPrice(offer.price))
+          : element("span", "", "Prix non renseigné"));
+        content.append(offerDetails);
 
         const actions = element("div", "collection-row-actions");
         if (offer) {

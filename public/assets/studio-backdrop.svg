@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="none">
+  <defs>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r=".85" fill="#c6bdff" opacity=".14"/>
+    </pattern>
+  </defs>
+  <svg width="100%" height="100%" viewBox="0 0 1200 860" preserveAspectRatio="xMaxYMin slice">
+    <path fill="#9273df" opacity=".065" d="M650 0Q1020 15 1200 410V0Z"/>
+    <path fill="#ae91f8" opacity=".04" d="M830 0Q1080 33 1200 242V0Z"/>
+  </svg>
+  <svg width="100%" height="100%" viewBox="0 0 1200 860" preserveAspectRatio="xMinYMax slice">
+    <path fill="#58b9b1" opacity=".055" d="M0 595Q98 803 490 860H0Z"/>
+    <path fill="#78c6c4" opacity=".035" d="M0 740Q75 828 295 860H0Z"/>
+  </svg>
+  <rect width="100%" height="100%" fill="url(#dots)"/>
+</svg>
