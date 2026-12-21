@@ -502,24 +502,24 @@ function renderSidebar() {
   }
 }
 
-function renderNotice() {
+function renderNotice(container = workspace) {
   if (demo) {
-    workspace.append(element("p", "page-alert", "Mode démo · Prix fictifs · Les liens d’achat ouvrent les boutiques."));
+    container.append(element("p", "page-alert", "Mode démo · Prix fictifs · Les liens d’achat ouvrent les boutiques."));
   }
   if (state.dataError) {
     const alert = element("p", "storage-alert error", state.dataError);
-    workspace.append(alert);
+    container.append(alert);
   }
   if (state.collectionError) {
-    workspace.append(element("p", "storage-alert error", state.collectionError));
+    container.append(element("p", "storage-alert error", state.collectionError));
   } else if (state.collectionPersistenceError) {
-    workspace.append(element("p", "storage-alert error", state.collectionPersistenceError));
+    container.append(element("p", "storage-alert error", state.collectionPersistenceError));
   }
   if (state.persistenceError) {
-    workspace.append(element("p", "storage-alert error", state.persistenceError));
+    container.append(element("p", "storage-alert error", state.persistenceError));
   }
   if (state.notice) {
-    workspace.append(element("p", "page-alert", state.notice));
+    container.append(element("p", "page-alert", state.notice));
   }
 }
 
@@ -1563,6 +1563,10 @@ function renderCollectionFilter(labelText, name, value, allLabel, options) {
 
 function renderCollectionResults(results) {
   results.replaceChildren();
+  results.scrollTop = 0;
+  if (state.persistenceError || state.collectionPersistenceError || state.notice) {
+    renderNotice(results);
+  }
   const query = state.collectionSearch.trim().toLocaleLowerCase("fr-FR");
   const entries = state.collection
     .filter((paint) => paint.status === state.collectionTab)
@@ -1751,15 +1755,7 @@ function renderCollectionResults(results) {
 
 function renderCollectionWorkspace() {
   renderTopline("Atelier peinture / Ma collection");
-  if (
-    state.dataError ||
-    state.collectionError ||
-    state.persistenceError ||
-    state.collectionPersistenceError ||
-    state.notice
-  ) {
-    renderNotice();
-  }
+  if (state.collectionError) renderNotice();
 
   const heading = element("header", "page-heading");
   const title = element("div");
@@ -1882,6 +1878,7 @@ function renderCollectionWorkspace() {
   workspace.append(toolbar);
 
   const results = element("section", "collection-results");
+  results.tabIndex = 0;
   results.setAttribute("aria-label", "Peintures de ma collection");
   renderCollectionResults(results);
   workspace.append(results);
