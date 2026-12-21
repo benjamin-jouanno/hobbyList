@@ -58,6 +58,7 @@ const state = {
   selectedPaintId: null,
   selectedPage: "lists",
   collectionTab: "owned",
+  collapsedCategories: new Set(),
   collectionSearch: "",
   collectionBrand: "",
   collectionCategory: "",
@@ -1628,10 +1629,21 @@ function renderCollectionResults(results) {
     return left.label.localeCompare(right.label, "fr-FR");
   });
   for (const category of sortedCategories) {
-    const categorySection = element("section", "collection-color-category");
-    const categoryTitle = element("h2", "collection-category-title", category.label);
-    categorySection.append(categoryTitle);
+    const categorySection = element("details", "collection-color-category");
+    categorySection.open = !state.collapsedCategories.has(category.key);
+    categorySection.addEventListener("toggle", () => {
+      if (!categorySection.isConnected) return;
+      if (categorySection.open) state.collapsedCategories.delete(category.key);
+      else state.collapsedCategories.add(category.key);
+    });
     const families = [...category.families.values()].sort((left, right) => left.order - right.order);
+    const count = families.reduce((total, family) => total + family.paints.length, 0);
+    const header = element("summary", "collection-category-header");
+    header.append(
+      element("h2", "collection-category-title", category.label),
+      element("span", "collection-category-count", `${count} pot${count > 1 ? "s" : ""}`),
+    );
+    categorySection.append(header);
     for (const family of families) {
       const familySection = element("section", "collection-color-family");
       familySection.append(element("h3", "collection-family-title", family.label));
