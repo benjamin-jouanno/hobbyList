@@ -247,6 +247,8 @@ function element(tag, className = "", text = "") {
 }
 
 const ICON_SHAPES = {
+  arrow: [["path", { d: "M4 12h16m-7-7 7 7-7 7" }]],
+  plus: [["path", { d: "M5 12h14M12 5v14" }]],
   search: [
     ["circle", { cx: "11", cy: "11", r: "7" }],
     ["path", { d: "m20 20-4-4" }],
@@ -304,6 +306,7 @@ function svgIcon(name) {
 
 function button(text, action, className = "button", attributes = {}) {
   const node = element("button", className, text);
+  if (className === "button" && action.startsWith("create-")) node.prepend(svgIcon("plus"));
   node.type = "button";
   node.dataset.action = action;
   for (const [name, value] of Object.entries(attributes)) {
@@ -386,7 +389,7 @@ function makeField(labelText, name, value = "", options = {}) {
   const wrapper = element("div", `field${options.full ? " full" : ""}`);
   const label = element("label", "", labelText);
   const input = document.createElement("input");
-  input.id = `field-${name}`;
+  input.id = options.id ?? `field-${name}`;
   input.name = name;
   input.type = options.type ?? "text";
   input.value = value;
@@ -476,7 +479,10 @@ function renderSidebar() {
       "aria-current": list.id === state.selectedListId ? "page" : "false",
     });
     if (list.id === state.selectedListId) item.classList.add("active");
-    item.append(element("span", "theme-dot"));
+    const dot = element("span", "theme-dot");
+    const color = getPaintColorDetails(list.paints[0]).hex;
+    if (color) dot.style.backgroundColor = color;
+    item.append(dot);
     const label = element("span", "theme-label", list.name);
     const total = element(
       "span",
@@ -504,7 +510,7 @@ function renderSidebar() {
 
 function renderNotice(container = workspace) {
   if (demo) {
-    container.append(element("p", "page-alert", "Mode démo · Prix fictifs · Les liens d’achat ouvrent les boutiques."));
+    container.append(element("p", "demo-note", "Mode démo · Prix fictifs · Les liens d’achat ouvrent les boutiques."));
   }
   if (state.dataError) {
     const alert = element("p", "storage-alert error", state.dataError);
@@ -523,48 +529,56 @@ function renderNotice(container = workspace) {
   }
 }
 
-function renderTopline(label) {
-  const top = element("div", "page-topline");
-  top.append(element("span", "", label));
-  top.append(element("span", "local-label", "Enregistré dans ce navigateur"));
-  workspace.append(top);
+function renderPalette(list) {
+  const palette = element("span", "list-palette");
+  palette.setAttribute("aria-hidden", "true");
+  for (const paint of list.paints.slice(0, 8)) {
+    const swatch = element("span");
+    const color = getPaintColorDetails(paint).hex;
+    if (color) swatch.style.backgroundColor = color;
+    else swatch.className = "unmatched";
+    palette.append(swatch);
+  }
+  return palette;
 }
 
 function renderListOverview() {
-  renderTopline("Atelier peinture / Mes listes");
   renderNotice();
   if (!state.lists.length) {
     renderEmptyWorkspace();
     return;
   }
 
-  const heading = element("header", "page-heading");
-  heading.append(element("h1", "", "Mes listes"), button("Nouvelle liste", "create-list"));
+  const heading = element("header", "studio-heading");
+  const count = state.lists.length;
+  const owned = state.collection.filter((paint) => paint.status === "owned").length;
+  heading.append(
+    element("h1", "", "Mes listes"),
+    element("p", "", [
+      count === 1 ? "1 thème" : `${count} thèmes`,
+      state.collectionError ? "" : `${owned} pot${owned === 1 ? "" : "s"} en réserve`,
+    ].filter(Boolean).join("  ·  ")),
+    button("Nouvelle liste", "create-list"),
+  );
   workspace.append(heading);
-  if (state.form?.type === "create-list") {
-    workspace.append(renderListForm("create-list", null));
-  }
 
   const grid = element("div", "list-overview");
   for (const list of state.lists) {
     const { total, missingPaintCount } = getListPriceSummary(list, state.collection);
     const card = button("", "select-list", "list-card", { "data-list-id": list.id });
-    const palette = element("span", "list-palette");
-    palette.setAttribute("aria-hidden", "true");
-    for (const paint of list.paints.slice(0, 8)) {
-      const swatch = element("span");
-      swatch.style.backgroundColor = getPaintColorDetails(paint).hex ?? "var(--line-strong)";
-      palette.append(swatch);
-    }
     const count = list.paints.length;
     const detail = [count ? `${count} peinture${count > 1 ? "s" : ""}` : "Liste vide"];
-    if (missingPaintCount) detail.push(`Total partiel · ${missingPaintCount} sans prix`);
+    if (missingPaintCount) detail.push(`${missingPaintCount} sans prix`);
     if (state.collectionError) detail.push("Total non ajusté à la collection");
+    const footer = element("span", "list-card-footer");
+    footer.append(element("span", "list-card-total", formatPrice(total)));
+    if (missingPaintCount) footer.append(element("span", "partial-label", "Total partiel"));
+    footer.append(svgIcon("arrow"));
     card.append(
-      palette,
+      renderPalette(list),
       element("strong", "list-card-title", list.name),
       element("span", "list-card-detail", detail.join(" · ")),
-      element("span", "list-card-total", formatPrice(total)),
+      footer,
     );
     grid.append(card);
   }
@@ -607,9 +621,24 @@ function renderEmptyWorkspace() {
 
   content.append(copy, sequence);
   workspace.append(content);
-  if (state.form?.type === "create-list") {
-    workspace.append(renderListForm("create-list", null));
+}
+
+function openCreateDialog(form) {
+  const dialog = element("dialog", "paint-dialog");
+  const titleId = `${form.dataset.form}-title`;
+  form.querySelector("h2").id = titleId;
+  dialog.setAttribute("aria-labelledby", titleId);
+  // An edit form with the same field names can remain behind the dialog.
+  for (const label of form.querySelectorAll("label[for]")) {
+    const field = label.control;
+    if (!field) continue;
+    field.id = `${form.dataset.form}-${field.name}`;
+    label.htmlFor = field.id;
   }
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  dialog.append(form);
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 function renderListForm(formType, list = currentList()) {
@@ -628,6 +657,7 @@ function renderListForm(formType, list = currentList()) {
   const fields = element("div", "form-grid");
   fields.append(
     makeField("Nom du thème", "name", isEdit ? list.name : "", {
+      full: !isEdit,
       required: true,
       placeholder: "Ex. NMM Or",
     }),
@@ -650,7 +680,7 @@ function renderListForm(formType, list = currentList()) {
   const actions = element("div", "form-actions");
   const submit = element("button", "button", isEdit ? "Enregistrer" : "Créer la liste");
   submit.type = "submit";
-  actions.append(submit, button("Annuler", "cancel-form", "button secondary"));
+  actions.append(submit, button("Annuler", isEdit ? "cancel-form" : "cancel-create", "button secondary"));
 
   if (isEdit) {
     const danger = button("Supprimer le thème", "delete-list", "button danger");
@@ -735,7 +765,8 @@ function renderPaintForm(formType, list = currentList()) {
         : "Ajouter à la séquence",
   );
   submit.type = "submit";
-  actions.append(submit, button("Annuler", "cancel-form", "button secondary"));
+  const cancel = formType === "create-paint" ? "cancel-create" : "cancel-form";
+  actions.append(submit, button("Annuler", cancel, "button secondary"));
 
   if (editing) {
     const danger = button("Supprimer la peinture", "delete-paint", "button danger");
@@ -846,6 +877,8 @@ function renderSequence(list) {
 
   list.paints.forEach((paint, index) => {
     const row = element("li", "sequence-row");
+    const color = getPaintColorDetails(paint).hex;
+    if (color) row.style.setProperty("--paint-color", color);
     row.tabIndex = -1;
     row.dataset.paintRowId = paint.id;
     row.setAttribute("aria-label", `${paint.name}, ${paint.brand}, étape ${index + 1}`);
@@ -1648,8 +1681,10 @@ function renderCollectionResults(results) {
       element("span", "collection-category-count", `${count} pot${count > 1 ? "s" : ""}`),
     );
     categorySection.append(header);
+    const familyGrid = element("div", "collection-families");
     for (const family of families) {
       const familySection = element("section", "collection-color-family");
+      familySection.style.setProperty("--pots", family.paints.length);
       familySection.append(element("h3", "collection-family-title", family.label));
       const list = element("ul", "collection-list");
       for (const entry of family.paints.sort((left, right) =>
@@ -1661,7 +1696,10 @@ function renderCollectionResults(results) {
           "div",
           `collection-color-preview${color.hex ? "" : " collection-color-preview-unknown"}`,
         );
-        if (color.hex) preview.style.backgroundColor = color.hex;
+        if (color.hex) {
+          preview.style.backgroundColor = color.hex;
+          preview.append(element("span", "color-code", color.hex.toUpperCase()));
+        }
         preview.setAttribute("role", "img");
         preview.setAttribute(
           "aria-label",
@@ -1679,7 +1717,6 @@ function renderCollectionResults(results) {
         const meta = element("div", "paint-meta");
         meta.append(element("span", "", paint.brand));
         if (paint.reference) meta.append(element("span", "paint-reference", paint.reference));
-        if (color.hex) meta.append(element("span", "paint-reference", color.hex));
         title.append(meta);
 
         const status = paint.status === "owned" ? "En réserve" : "Pot vide";
@@ -1746,25 +1783,25 @@ function renderCollectionResults(results) {
         list.append(row);
       }
       familySection.append(list);
-      categorySection.append(familySection);
+      familyGrid.append(familySection);
     }
+    categorySection.append(familyGrid);
     categorySections.append(categorySection);
   }
   results.append(categorySections);
 }
 
 function renderCollectionWorkspace() {
-  renderTopline("Atelier peinture / Ma collection");
   if (state.collectionError) renderNotice();
 
-  const heading = element("header", "page-heading");
+  const heading = element("header", "studio-heading collection-heading");
   const title = element("div");
   title.append(
     element("h1", "", "Ma collection"),
     element(
       "p",
       "",
-      "Retrouve les peintures en réserve et celles dont le pot est vide. Les peintures en réserve sont retirées des totaux d’achat.",
+      "Les pots en réserve sont déduits de tes listes d’achat.",
     ),
   );
   const ownedCount = state.collection.filter((paint) => paint.status === "owned").length;
@@ -1983,7 +2020,6 @@ function renderConfirmationDialog() {
 }
 
 function renderListWorkspace(list) {
-  renderTopline(`Mes listes / ${list.name}`);
   if (
     state.collectionError ||
     state.dataError ||
@@ -1994,16 +2030,9 @@ function renderListWorkspace(list) {
     renderNotice();
   }
 
-  const heading = element("header", "page-heading");
+  const heading = element("header", "studio-heading shopping-heading");
   const title = element("div");
   title.append(element("h1", "", list.name));
-  title.append(
-    element(
-      "p",
-      "",
-      "Garde les étapes du tutoriel, les noms, marques, références disponibles et les offres dans la même séquence.",
-    ),
-  );
   const priceSummary = getListPriceSummary(list, state.collection);
   const total = element("div", "list-price-summary");
   total.append(element("strong", "list-price-amount", formatPrice(priceSummary.total)));
@@ -2026,6 +2055,7 @@ function renderListWorkspace(list) {
     ),
   );
   title.append(total);
+  if (list.paints.length) title.append(renderPalette(list));
   if (list.tutorialUrl) {
     title.append(externalLink("Ouvrir le tutoriel Patreon ↗", list.tutorialUrl, "inline-link"));
   } else {
@@ -2040,13 +2070,9 @@ function renderListWorkspace(list) {
 
   if (state.form?.type === "edit-list") {
     workspace.append(renderListForm("edit-list", list));
-  } else if (state.form?.type === "create-paint") {
-    workspace.append(renderPaintForm("create-paint", list));
   } else if (state.form?.type === "edit-paint") {
     const form = renderPaintForm("edit-paint", list);
     if (form) workspace.append(form);
-  } else if (state.form?.type === "create-list") {
-    workspace.append(renderListForm("create-list", null));
   }
 
   const grid = element("div", "workspace-grid");
@@ -2249,6 +2275,9 @@ function submitListForm(form, formType) {
       paints: [],
     };
     if (persistLists([...state.lists, newList])) {
+      form.closest("dialog").close();
+      state.selectedPage = "lists";
+      state.alternatives = null;
       state.selectedListId = newList.id;
       state.selectedPaintId = null;
       state.form = null;
@@ -2256,6 +2285,10 @@ function submitListForm(form, formType) {
       state.notice = "";
       announce(`La liste ${name} a été créée.`);
       render();
+      workspace.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    } else {
+      addFormError(form, state.persistenceError);
     }
     return;
   }
@@ -2299,6 +2332,7 @@ function submitPaintForm(form, formType) {
       offers: [],
     };
     if (updateList(list.id, (current) => ({ ...current, paints: [...current.paints, paint] }))) {
+      form.closest("dialog").close();
       state.selectedPaintId = paint.id;
       state.form = null;
       state.search = null;
@@ -2306,6 +2340,8 @@ function submitPaintForm(form, formType) {
       state.selectedPage = "lists";
       announce(`${name} a été ajoutée à la séquence.`);
       searchPaint(paint.id);
+    } else {
+      addFormError(form, state.persistenceError);
     }
     return;
   }
@@ -2706,9 +2742,11 @@ function handleAction(buttonNode) {
     state.collectionCategory = "";
     state.collectionColorFamily = "";
   } else if (action === "create-list") {
-    state.selectedPage = "lists";
-    state.form = { type: "create-list" };
-    state.alternatives = null;
+    openCreateDialog(renderListForm("create-list", null));
+    return;
+  } else if (action === "cancel-create") {
+    buttonNode.closest("dialog").close();
+    return;
   } else if (action === "select-collection-tab") {
     if (!["owned", "empty"].includes(tab)) return;
     state.collectionTab = tab;
@@ -2755,9 +2793,8 @@ function handleAction(buttonNode) {
     return;
   } else if (action === "edit-list") state.form = { type: "edit-list" };
   else if (action === "create-paint") {
-    state.selectedPage = "lists";
-    state.form = { type: "create-paint" };
-    state.alternatives = null;
+    openCreateDialog(renderPaintForm("create-paint"));
+    return;
   } else if (action === "edit-paint") {
     state.form = { type: "edit-paint", paintId };
     state.alternatives = null;
