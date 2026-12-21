@@ -490,6 +490,62 @@ h2 {
   color: var(--error);
 }
 
+.list-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
+  gap: 16px;
+}
+
+.list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.list-card:hover,
+.list-card:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.list-palette {
+  display: flex;
+  height: 8px;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+
+.list-palette span {
+  width: 21px;
+  border-radius: 2px;
+  border: 1px solid rgb(255 255 255 / 18%);
+}
+
+.list-card-title {
+  font-size: 18px;
+}
+
+.list-card-detail {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.list-card-total {
+  margin-top: auto;
+  padding-top: 12px;
+  font-size: 23px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
 .empty-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);

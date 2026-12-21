@@ -14,8 +14,21 @@ import {
   replacePaintWithAlternative,
 } from "./paint-alternatives.js";
 
-const STORAGE_KEY = "hobbyList.v1";
-const COLLECTION_STORAGE_KEY = "hobbyList.collection.v1";
+function useDemoData() {
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return false;
+  const mode = new URLSearchParams(location.search).get("demo");
+  if (mode !== null) return mode === "1";
+  try {
+    return localStorage.getItem("hobbyList.v1") === null &&
+      localStorage.getItem("hobbyList.collection.v1") === null;
+  } catch {
+    return false;
+  }
+}
+
+const demo = useDemoData() ? await import("./demo.js") : null;
+const STORAGE_KEY = demo ? "hobbyList.demo.v1" : "hobbyList.v1";
+const COLLECTION_STORAGE_KEY = demo ? "hobbyList.demo.collection.v1" : "hobbyList.collection.v1";
 const HEX_COLOR_PATTERN = /^#[\da-f]{6}$/i;
 const STORE_HOSTS = {
   amazon: "www.amazon.fr",
@@ -41,8 +54,8 @@ const collectionLoadResult = loadCollection();
 const state = {
   lists: loadResult.lists,
   collection: collectionLoadResult.collection,
-  selectedListId: loadResult.lists[0]?.id ?? null,
-  selectedPaintId: loadResult.lists[0]?.paints[0]?.id ?? null,
+  selectedListId: null,
+  selectedPaintId: null,
   selectedPage: "lists",
   collectionTab: "owned",
   collectionSearch: "",
@@ -142,7 +155,7 @@ function isList(value) {
 
 function loadLists() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? demo?.listsJson ?? null;
     if (raw === null) return { lists: [], error: "" };
 
     const parsed = JSON.parse(raw);
@@ -162,7 +175,7 @@ function loadLists() {
 
 function loadCollection() {
   try {
-    const raw = localStorage.getItem(COLLECTION_STORAGE_KEY);
+    const raw = localStorage.getItem(COLLECTION_STORAGE_KEY) ?? demo?.collectionJson ?? null;
     if (raw === null) return { collection: [], error: "" };
 
     const parsed = JSON.parse(raw);
@@ -448,7 +461,7 @@ function addFormError(form, message) {
 
 function renderSidebar() {
   for (const item of sectionNav.querySelectorAll("button[data-page]")) {
-    const active = item.dataset.page === state.selectedPage;
+    const active = item.dataset.page === state.selectedPage && !state.selectedListId;
     item.classList.toggle("active", active);
     item.setAttribute("aria-current", active ? "page" : "false");
   }
@@ -489,6 +502,9 @@ function renderSidebar() {
 }
 
 function renderNotice() {
+  if (demo) {
+    workspace.append(element("p", "page-alert", "Mode démo · Prix fictifs · Les liens d’achat ouvrent les boutiques."));
+  }
   if (state.dataError) {
     const alert = element("p", "storage-alert error", state.dataError);
     workspace.append(alert);
@@ -513,8 +529,48 @@ function renderTopline(label) {
   workspace.append(top);
 }
 
-function renderEmptyWorkspace() {
+function renderListOverview() {
   renderTopline("Atelier peinture / Mes listes");
+  renderNotice();
+  if (!state.lists.length) {
+    renderEmptyWorkspace();
+    return;
+  }
+
+  const heading = element("header", "page-heading");
+  heading.append(element("h1", "", "Mes listes"), button("Nouvelle liste", "create-list"));
+  workspace.append(heading);
+  if (state.form?.type === "create-list") {
+    workspace.append(renderListForm("create-list", null));
+  }
+
+  const grid = element("div", "list-overview");
+  for (const list of state.lists) {
+    const { total, missingPaintCount } = getListPriceSummary(list, state.collection);
+    const card = button("", "select-list", "list-card", { "data-list-id": list.id });
+    const palette = element("span", "list-palette");
+    palette.setAttribute("aria-hidden", "true");
+    for (const paint of list.paints.slice(0, 8)) {
+      const swatch = element("span");
+      swatch.style.backgroundColor = getPaintColorDetails(paint).hex ?? "var(--line-strong)";
+      palette.append(swatch);
+    }
+    const count = list.paints.length;
+    const detail = [count ? `${count} peinture${count > 1 ? "s" : ""}` : "Liste vide"];
+    if (missingPaintCount) detail.push(`Total partiel · ${missingPaintCount} sans prix`);
+    if (state.collectionError) detail.push("Total non ajusté à la collection");
+    card.append(
+      palette,
+      element("strong", "list-card-title", list.name),
+      element("span", "list-card-detail", detail.join(" · ")),
+      element("span", "list-card-total", formatPrice(total)),
+    );
+    grid.append(card);
+  }
+  workspace.append(grid);
+}
+
+function renderEmptyWorkspace() {
   const content = element("section", "empty-workspace");
   const copy = element("div", "empty-copy");
   copy.append(element("h1", "", "Tes listes de peinture"));
@@ -2029,7 +2085,7 @@ function render() {
 
   const list = currentList();
   if (list) renderListWorkspace(list);
-  else renderEmptyWorkspace();
+  else renderListOverview();
 }
 
 function updateList(listId, update) {
@@ -2560,8 +2616,8 @@ function confirmDeletion() {
       return;
     }
 
-    state.selectedListId = state.lists[0]?.id ?? null;
-    state.selectedPaintId = state.lists[0]?.paints[0]?.id ?? null;
+    state.selectedListId = null;
+    state.selectedPaintId = null;
     state.search = null;
     state.form = null;
     state.notice = "La liste a été supprimée.";
@@ -2630,6 +2686,8 @@ function handleAction(buttonNode) {
   if (action === "navigate-page") {
     if (!["lists", "collection"].includes(page)) return;
     state.selectedPage = page;
+    state.selectedListId = null;
+    state.selectedPaintId = null;
     state.form = null;
     state.search = null;
     state.alternatives = null;
@@ -2769,6 +2827,10 @@ function handleAction(buttonNode) {
   }
 
   render();
+  if (action === "select-list" || action === "navigate-page") {
+    workspace.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
 }
 
 document.addEventListener("click", (event) => {
