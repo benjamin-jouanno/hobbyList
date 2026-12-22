@@ -48,6 +48,8 @@ The SQLite file lives at /DATA/AppData/hobbylist/data/hobbylist.db and survives 
 
 Open Homarr via HTTP using the same numeric LAN IP as HobbyList. Add an iFrame widget to the board and set its Embed URL to http://192.168.1.50:3080/homarr/empty (replace the example IP). The read-only list refreshes every minute. A different hostname or an HTTPS dashboard requires additional configuration.
 
+For larger text, use `/homarr/empty?size=large` on the same server. This increases the size of both paint names and references.
+
 ## Update an existing installation
 
 Use **Exporter** first and keep the JSON backup off the server. Keep the existing project folder, hidden .env file and /DATA/AppData/hobbylist/data directory. Do not repeat the first-install steps. The existing database and Homarr URL remain in use.

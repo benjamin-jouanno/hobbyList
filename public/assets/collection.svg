@@ -1,28 +1,28 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 200" fill="none">
   <defs>
-    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#bba9fa" opacity=".4"/></pattern>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="var(--light, #bba9fa)" opacity=".4"/></pattern>
     <path id="star" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12" fill="#ffdb9c"/>
-    <g id="bottle" stroke="#191929" stroke-width="3" stroke-linejoin="round">
-      <path d="M-25 46V33L-14 3Q0-3 14 3L25 33V46Z" fill="#433e60"/>
-      <path d="M-18 33L-10 7M-10 33L-6 7M-3 33V7M5 33L3 7M13 33L8 7M20 33L12 7" stroke="#9284b9"/>
+    <g id="bottle" stroke="var(--ink, #191929)" stroke-width="3" stroke-linejoin="round">
+      <path d="M-25 46V33L-14 3Q0-3 14 3L25 33V46Z" fill="var(--shadow, #433e60)"/>
+      <path d="M-18 33L-10 7M-10 33L-6 7M-3 33V7M5 33L3 7M13 33L8 7M20 33L12 7" stroke="var(--metal, #9284b9)"/>
       <path d="M-23 45V55Q-39 62-39 77V166Q-39 173-30 174H30Q39 173 39 166V77Q39 62 23 55V45Z" fill="currentColor"/>
       <path d="M-24 47H24M-24 39H24M-22 54H22"/>
       <path d="M-30 78Q-30 65-17 63M-30 153V161H-20" stroke="#fff" opacity=".6" stroke-width="5"/>
       <path d="M-39 85Q0 90 39 85V145Q0 150-39 145Z" fill="#f3e5cc"/>
       <path d="M0 98Q27 134 0 136Q-27 134 0 98Z" fill="currentColor"/>
       <path d="M-5 119Q-9 127-3 128" stroke="#fff" stroke-linecap="round"/>
-      <path d="M22 58Q34 66 34 78V166L21 170Z" stroke="none" fill="#24122e" opacity=".22"/>
+      <path d="M22 58Q34 66 34 78V166L21 170Z" stroke="none" fill="var(--ink, #24122e)" opacity=".22"/>
     </g>
   </defs>
-  <circle cx="244" cy="130" r="110" fill="#403965"/>
-  <circle cx="244" cy="130" r="119" stroke="#9278d2" stroke-dasharray="2 6"/>
+  <circle cx="244" cy="130" r="110" fill="var(--halo, #403965)"/>
+  <circle cx="244" cy="130" r="119" stroke="var(--main, #9278d2)" stroke-dasharray="2 6"/>
   <path fill="url(#dots)" d="M25 92H135V190H25ZM322 23H433V153H322Z"/>
-  <path fill="#7960c8" d="M6 156L190 90L161 105L403 26L384 40L457 22L368 62L421 52L220 132L251 111L30 189L72 165L9 179L68 151Z"/>
-  <path fill="#c6a9ff" d="M38 138L180 78L141 101L207 81L90 130L111 114ZM279 107L446 48L384 80L430 71L318 120Z"/>
-  <path fill="#6bd1c1" d="M35 192L162 147L113 170L129 169L44 200ZM331 167L465 101L424 128L449 122L376 159L392 147Z"/>
-  <use href="#bottle" color="#ff9779" transform="translate(121 54) rotate(-13) scale(.93)"/>
-  <use href="#bottle" color="#62c9bf" transform="translate(352 43) rotate(13) scale(.98)"/>
-  <use href="#bottle" color="#b599ff" transform="translate(232 18) rotate(-3) scale(1.13)"/>
+  <path fill="var(--deep, #7960c8)" d="M6 156L190 90L161 105L403 26L384 40L457 22L368 62L421 52L220 132L251 111L30 189L72 165L9 179L68 151Z"/>
+  <path fill="var(--light, #c6a9ff)" d="M38 138L180 78L141 101L207 81L90 130L111 114ZM279 107L446 48L384 80L430 71L318 120Z"/>
+  <path fill="var(--secondary, #6bd1c1)" d="M35 192L162 147L113 170L129 169L44 200ZM331 167L465 101L424 128L449 122L376 159L392 147Z"/>
+  <use href="#bottle" color="var(--warm, #ff9779)" transform="translate(121 54) rotate(-13) scale(.93)"/>
+  <use href="#bottle" color="var(--secondary, #62c9bf)" transform="translate(352 43) rotate(13) scale(.98)"/>
+  <use href="#bottle" color="var(--bright, #b599ff)" transform="translate(232 18) rotate(-3) scale(1.13)"/>
   <use href="#star" x="77" y="75"/><use href="#star" x="299" y="39"/><use href="#star" x="391" y="162"/>
   <g fill="#ffce96"><circle cx="98" cy="47" r="3"/><circle cx="410" cy="135" r="2"/><circle cx="171" cy="33" r="3"/><circle cx="63" cy="88" r="2"/></g>
 </svg>

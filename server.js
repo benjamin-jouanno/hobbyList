@@ -4,7 +4,7 @@ function escapeText(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-function renderEmptyPaints(collection) {
+function renderEmptyPaints(collection, large) {
   const paints = collection.filter(p => p.status === "empty")
     .sort((a,b) => a.brand.localeCompare(b.brand, "fr") || a.name.localeCompare(b.name, "fr"));
   const rows = paints.map(p => {
@@ -14,24 +14,63 @@ function renderEmptyPaints(collection) {
       <small>${escapeText(detail)}</small></div></li>`;
   });
   return `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8">
+<html lang="fr"${large ? ' class="large"' : ""}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="60">
 <title>Pots vides · HobbyList</title>
 <style>
-body{margin:0;background:#191c24;color:#f5f5f7;font:14px/1.35 system-ui,sans-serif}
-header,li{display:flex;align-items:center;gap:12px;padding:10px 14px}
-header{position:sticky;top:0;background:#222733;font-weight:650}
-span{margin-left:auto;background:#ffca88;color:#342314;border-radius:20px;padding:2px 10px}
-ul{list-style:none;padding:0;margin:0}
-li{border-bottom:1px solid #ffffff14;overflow-wrap:anywhere}
-i{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid #ffffff52}
-small,p{display:block;color:#bbc3d2}p{text-align:center;padding:12px}
-@media(prefers-color-scheme:light){
-body{background:#fff;color:#20242d}header{background:#eef1f6}
-small,p{color:#576071}li,i{border-color:#0002}}
+html { color-scheme: dark light; font-size: 106.25%; }
+html.large { font-size: 131.25%; }
+body {
+  margin: 0;
+  background: #171b24;
+  color: #fafaff;
+  font: 1rem/1.3 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+header, li {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3vw, 14px);
+  padding: 10px clamp(8px, 4vw, 18px);
+}
+header {
+  position: sticky;
+  top: 0;
+  background: #262b39;
+  font-weight: 700;
+}
+span {
+  margin-left: auto;
+  background: #cabbff;
+  color: #211839;
+  border-radius: 20px;
+  padding: 2px 10px;
+  font-variant-numeric: tabular-nums;
+}
+ul { list-style: none; padding: 0; margin: 0; }
+li { border-bottom: 1px solid #ffffff29; }
+li div { min-width: 0; }
+i {
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  border: 1px solid #ffffff66;
+}
+small, p { display: block; color: #d3d9eb; }
+small { font-size: .88rem; font-weight: 500; margin-top: 2px; }
+p { text-align: center; padding: 12px; }
+@media (max-width: 290px) { header b { display: none; } }
+@media (max-height: 160px) { header { position: static; } }
+@media (prefers-color-scheme: light) {
+  body { background: white; color: #151927; }
+  header { background: #eef0fa; }
+  small, p { color: #384259; }
+  li, i { border-color: #0003; }
+}
 </style></head>
-<body><header>HobbyList · Pots vides<span>${rows.length}</span></header>
+<body><header><div><b>HobbyList · </b>Pots vides</div><span>${rows.length}</span></header>
 ${rows.length ? "<ul>" + rows.join("") + "</ul>" : "<p>Aucun pot vide</p>"}
 </body></html>`;
 }
@@ -150,7 +189,7 @@ const server = createServer(async (request, response) => {
       if (status !== 200 || !Array.isArray(data?.collection)) {
         return sendJson(res, 500, { error: "Collection indisponible" });
       }
-      const html = renderEmptyPaints(data.collection);
+      const html = renderEmptyPaints(data.collection, requestUrl.searchParams.get("size") === "large");
       res.writeHead(200, {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
