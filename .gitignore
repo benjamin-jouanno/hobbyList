@@ -6,3 +6,4 @@ node_modules/
 *.db-*
 hobbylist-*.json
 HobbyList-ZimaOS.zip
+debug.log

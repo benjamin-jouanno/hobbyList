@@ -43,3 +43,31 @@ Open http://192.168.1.50:3080 using your actual address. Use the numeric IP, not
 Wait for **Enregistré sur le serveur** before leaving. **Actualiser** loads other devices' changes. If a save fails, stay on the page and retry or export. In a conflict, export before refreshing and reapply your changes manually. Unsaved edits are in memory. The shared app requires a LAN connection.
 
 The SQLite file lives at /DATA/AppData/hobbylist/data/hobbylist.db and survives rebuilds. Keep independent backups. Use **Exporter** regularly or stop the service with `sudo docker compose stop`, copy the data directory to separate storage and run `sudo docker compose start`. To restore a directory backup, stop the service, preserve the current directory separately, restore the backup with ownership 1000:1000 and start again. Keep backups outside the application folder.
+
+## Homarr
+
+Open Homarr via HTTP using the same numeric LAN IP as HobbyList. Add an iFrame widget to the board and set its Embed URL to http://192.168.1.50:3080/homarr/empty (replace the example IP). The read-only list refreshes every minute. A different hostname or an HTTPS dashboard requires additional configuration.
+
+## Update an existing installation
+
+Use **Exporter** first and keep the JSON backup off the server. Keep the existing project folder, hidden .env file and /DATA/AppData/hobbylist/data directory. Do not repeat the first-install steps. The existing database and Homarr URL remain in use.
+
+Extract the updated ZIP and copy its contents over the existing application files. Make sure compose.yaml and Dockerfile are directly alongside the existing .env file. From that same directory run:
+
+```sh
+sudo docker compose config --quiet
+sudo docker compose up -d --build
+sudo docker compose ps
+```
+
+Check for healthy after a minute. If the check fails, run `sudo docker compose logs --tail 50`. Refresh the app and confirm your lists and collection are present.
+
+### Optional GitHub builds
+
+If Docker can read the GitHub repository, you can instead replace only compose.yaml and add the following line once to the existing .env file. Leave LAN_IP and LAN_PREFIX unchanged.
+
+```dotenv
+HOBBYLIST_SOURCE=https://github.com/benjamin-jouanno/hobbyList.git#master
+```
+
+Run the same Compose commands after pushing to master. The server builds from the latest pushed commit each time you request a rebuild. A GitHub push alone does not update the running container. To switch back to local builds, remove the HOBBYLIST_SOURCE line and copy the full ZIP contents before rebuilding.

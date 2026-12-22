@@ -8,3 +8,4 @@ lib/*.test.js
 *.db*
 hobbylist-*.json
 HobbyList-ZimaOS.zip
+debug.log

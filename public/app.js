@@ -56,6 +56,7 @@ const state = {
   selectedPage: "lists",
   collectionTab: "owned",
   collapsedCategories: new Set(),
+  expandedPaints: new Set(),
   collectionSearch: "",
   collectionBrand: "",
   collectionCategory: "",
@@ -172,6 +173,9 @@ function element(tag, className = "", text = "") {
 const ICON_SHAPES = {
   arrow: [["path", { d: "M4 12h16m-7-7 7 7-7 7" }]],
   plus: [["path", { d: "M5 12h14M12 5v14" }]],
+  more: [["path", { d: "M5 12h.2M12 12h.2M19 12h.2", "stroke-width": "4", "stroke-linecap": "round" }]],
+  down: [["path", { d: "m6 9 6 6 6-6" }]],
+  filters: [["path", { d: "M3 7h3m4 0h11M3 17h11m4 0h3M6 4h4v6H6zM14 14h4v6h-4z" }]],
   search: [
     ["circle", { cx: "11", cy: "11", r: "7" }],
     ["path", { d: "m20 20-4-4" }],
@@ -782,8 +786,6 @@ function renderSequence(list) {
 
   list.paints.forEach((paint, index) => {
     const row = element("li", "sequence-row");
-    const color = getPaintColorDetails(paint).hex;
-    if (color) row.style.setProperty("--paint-color", color);
     row.tabIndex = -1;
     row.dataset.paintRowId = paint.id;
     row.setAttribute("aria-label", `${paint.name}, ${paint.brand}, étape ${index + 1}`);
@@ -791,9 +793,9 @@ function renderSequence(list) {
     const marker = element("span", "staff-node", String(index + 1).padStart(2, "0"));
     marker.setAttribute("aria-label", `Étape ${index + 1}`);
     const title = element("div", "paint-title-block");
-    const paintName = element("p", "paint-name");
-    paintName.append(document.createTextNode(paint.name));
-    paintName.append(renderPaintSwatch(paint));
+    const sample = element("div", "step-sample");
+    sample.append(renderPaintSwatch(paint), marker);
+    const paintName = element("p", "paint-name", paint.name);
     title.append(paintName);
     const meta = element("div", "paint-meta");
     meta.append(element("span", "", paint.brand));
@@ -803,7 +805,7 @@ function renderSequence(list) {
     const presence = renderPaintPresence(paint, list);
     if (presence) title.append(presence);
     title.append(renderPaintInventory(paint, list));
-    heading.append(marker, title);
+    heading.append(sample, title);
 
     const isOwned = isPaintOwned(paint, state.collection);
     if (paint.offers.length) {
@@ -876,7 +878,20 @@ function renderSequence(list) {
       }),
     );
     const cardHeading = element("div", "paint-card-heading");
-    cardHeading.append(heading, actions);
+    const expand = element("button", "row-expand");
+    expand.type = "button";
+    const cents = paint.offers.reduce((sum, offer) => sum + Math.round(offer.price * 100), 0);
+    const summary = isOwned ? "En réserve" : paint.offers.length ? formatPrice(cents / 100) : "Sans prix";
+    expand.append(element("span", isOwned ? "in-stock" : "", summary), svgIcon("down"));
+    expand.setAttribute("aria-label", `${paint.name} · ${summary} · Offres et actions`);
+    expand.setAttribute("aria-expanded", String(state.expandedPaints.has(paint.id)));
+    expand.onclick = () => {
+      const open = !state.expandedPaints.has(paint.id);
+      if (open) state.expandedPaints.add(paint.id);
+      else state.expandedPaints.delete(paint.id);
+      expand.setAttribute("aria-expanded", String(open));
+    };
+    cardHeading.append(heading, expand, actions);
     row.prepend(cardHeading);
     sequence.append(row);
   });
@@ -1793,11 +1808,8 @@ function renderCollectionWorkspace() {
       familyOptions,
     ),
   );
-  if (state.collectionBrand || state.collectionCategory || state.collectionColorFamily) {
-    filters.append(
-      button("Réinitialiser les filtres", "reset-collection-filters", "button secondary subtle"),
-    );
-  }
+  const reset = button("Réinitialiser les filtres", "reset-collection-filters", "button secondary subtle");
+  filters.append(reset);
   toolbar.append(filters);
 
   const tabList = element("div", "collection-tabs");
@@ -1817,6 +1829,49 @@ function renderCollectionWorkspace() {
     tabList.append(tabButton);
   }
   toolbar.append(tabList);
+  const toggle = iconButton("Filtres", "collection-filters", "filters", {
+    "aria-haspopup": "dialog",
+  }, "icon-button compact-filter");
+  const badge = element("span", "filter-badge");
+  toggle.append(badge);
+  const add = iconButton("Ajouter une peinture", "create-collection-paint", "plus", {}, "button compact-add");
+  toolbar.append(toggle, add);
+
+  const panel = element("dialog", "confirmation-dialog filter-panel");
+  panel.setAttribute("aria-label", "Filtres de la collection");
+  const done = element("button", "button", "Voir les peintures");
+  done.type = "button";
+  done.onclick = () => panel.close();
+  panel.append(element("h2", "", "Filtres"), done);
+  toggle.onclick = event => {
+    event.stopPropagation();
+    panel.insertBefore(filters, done);
+    panel.showModal();
+  };
+  panel.onclose = () => toolbar.insertBefore(filters, tabList);
+  toolbar.append(panel);
+
+  function updateFilters() {
+    const count = [...filters.querySelectorAll("select")].filter(select => select.value).length;
+    reset.hidden = !count;
+    badge.textContent = count || "";
+    toggle.setAttribute("aria-label", count ? `Filtres actifs : ${count}` : "Filtres");
+  }
+  function applyFilters() {
+    state.collectionBrand = filters.querySelector("[data-collection-filter=brand]").value;
+    state.collectionCategory = filters.querySelector("[data-collection-filter=category]").value;
+    state.collectionColorFamily = filters.querySelector("[data-collection-filter=colorFamily]").value;
+    updateFilters();
+    renderCollectionResults(results);
+  }
+  filters.addEventListener("change", applyFilters);
+  reset.onclick = event => {
+    event.stopPropagation();
+    for (const select of filters.querySelectorAll("select")) select.value = "";
+    applyFilters();
+    filters.querySelector("select").focus();
+  };
+  updateFilters();
   workspace.append(toolbar);
 
   const results = element("section", "collection-results");
@@ -1844,7 +1899,7 @@ function renderCollectionWorkspace() {
 
 function focusAction(action) {
   requestAnimationFrame(() => {
-    workspace.querySelector(`[data-action="${action}"]`)?.focus();
+    [...workspace.querySelectorAll(`[data-action="${action}"]`)].find(node => node.getClientRects().length)?.focus();
   });
 }
 
@@ -1971,6 +2026,21 @@ function renderListWorkspace(list) {
   actions.append(button("Nouvelle liste", "create-list", "button secondary"));
   actions.append(button("Modifier le thème", "edit-list", "button secondary"));
   heading.append(title, actions);
+  const tools = element("div", "list-tools");
+  const options = iconButton("Options de la liste", "toggle-list-options", "more", {
+    "aria-expanded": "false",
+  }, "icon-button list-options");
+  tools.append(options, iconButton("Ajouter une peinture", "create-paint", "plus", {}, "button list-add"));
+  const summary = element("div", "list-compact-summary");
+  summary.append(element("strong", "list-price-amount", formatPrice(priceSummary.total)));
+  const { missingPaintCount, ownedPaintCount } = priceSummary;
+  const count = list.paints.length;
+  summary.append(element("span", "", state.collectionError ? "Total non ajusté" : [
+    `${count} peinture${count === 1 ? "" : "s"}`,
+    missingPaintCount ? `${missingPaintCount} sans prix` : "",
+    ownedPaintCount ? `${ownedPaintCount} en réserve` : "",
+  ].filter(Boolean).join(" · ")));
+  heading.append(tools, summary);
   workspace.append(heading);
 
   if (state.form?.type === "edit-list") {
@@ -2633,7 +2703,11 @@ function confirmDeletion() {
 function handleAction(buttonNode) {
   const { action, listId, paintId, offerId, page, tab, collectionId } = buttonNode.dataset;
 
-  if (action === "navigate-page") {
+  if (action === "toggle-list-options") {
+    const open = buttonNode.closest(".shopping-heading").classList.toggle("show-options");
+    buttonNode.setAttribute("aria-expanded", String(open));
+    return;
+  } else if (action === "navigate-page") {
     if (!["lists", "collection"].includes(page)) return;
     state.selectedPage = page;
     state.selectedListId = null;
@@ -2642,10 +2716,6 @@ function handleAction(buttonNode) {
     state.search = null;
     state.alternatives = null;
     state.notice = "";
-  } else if (action === "reset-collection-filters") {
-    state.collectionBrand = "";
-    state.collectionCategory = "";
-    state.collectionColorFamily = "";
   } else if (action === "create-list") {
     openCreateDialog(renderListForm("create-list", null));
     return;
@@ -2792,19 +2862,6 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("change", (event) => {
   const input = event.target;
-  if (input instanceof HTMLSelectElement && input.dataset.collectionFilter) {
-    if (input.dataset.collectionFilter === "brand") state.collectionBrand = input.value;
-    else if (input.dataset.collectionFilter === "category") {
-      state.collectionCategory = input.value;
-    } else if (input.dataset.collectionFilter === "colorFamily") {
-      state.collectionColorFamily = input.value;
-    } else {
-      return;
-    }
-    const results = workspace.querySelector(".collection-results");
-    if (results) renderCollectionResults(results);
-    return;
-  }
   if (
     !(input instanceof HTMLInputElement) ||
     input.dataset.paintColorPicker !== "true" ||
