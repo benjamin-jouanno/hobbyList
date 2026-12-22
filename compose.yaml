@@ -1,0 +1,10 @@
+services:
+  hobbylist:
+    build: .
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      LAN_IP: ${LAN_IP:?Set LAN_IP to the private IPv4 address of ZimaOS}
+      LAN_PREFIX: ${LAN_PREFIX:-24}
+    volumes:
+      - /DATA/AppData/hobbylist/data:/data

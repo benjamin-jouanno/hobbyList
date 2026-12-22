@@ -4,3 +4,7 @@ PRODUCT.md
 README.md
 server.js
 lib/*.test.js
+
+*.db*
+hobbylist-*.json
+HobbyList-ZimaOS.zip

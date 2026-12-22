@@ -2,9 +2,13 @@
 
 Application web en français pour organiser les peintures de figurines par thème et comparer les offres de boutiques françaises. Le nom exact (saisi en minuscules) et une marque choisie dans la liste sont requis pour chaque peinture ; la référence est facultative.
 
-## Lancer l'application
+## Serveur local partag?
 
-Prérequis : Node.js 20 ou plus récent.
+Voir [Installation Docker sur ZimaOS et migration depuis Vercel](ZIMAOS.md). Ce mode partage les donn?es sur le r?seau local et les conserve dans SQLite.
+
+## Lancer en mode navigateur
+
+Prérequis : Node.js 24 ou plus récent.
 
 ```powershell
 npm install

@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {localNetwork} from "./lib/lan.js";
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
@@ -7,6 +9,12 @@ import { searchShops, storeDefinitions } from "./lib/shops.js";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const publicRoot = resolve(root, "public");
 const port = Number(process.env.PORT ?? 3000);
+const shared = Boolean(process.env.DATABASE_PATH);
+const host = shared ? process.env.LAN_IP : "127.0.0.1";
+const allowed = shared && localNetwork(host, Number(process.env.LAN_PREFIX ?? 24));
+const storage = shared && (await import("./lib/storage.js")).openStorage(process.env.DATABASE_PATH);
+const index = shared && readFileSync(resolve(publicRoot, "index.html"), "utf8")
+  .replace('<html ', '<html data-shared ');
 const requestTimes = new Map();
 const rateWindowMs = 10_000;
 const maxSearchesPerWindow = 3;
@@ -79,11 +87,23 @@ function serveStatic(pathname, response) {
     "cache-control": "no-cache",
     "x-content-type-options": "nosniff",
   });
+  if (shared && filePath === resolve(publicRoot, "index.html")) return response.end(index);
   createReadStream(filePath).pipe(response);
 }
 
 const server = createServer(async (request, response) => {
-  const requestUrl = new URL(request.url ?? "/", "http://localhost");
+  if (shared && (!allowed(request.socket.remoteAddress) ||
+      request.headers.host !== (request.socket.localPort === 80 ? host : host + ":" + request.socket.localPort) ||
+      request.headers["sec-fetch-site"] === "cross-site")) {
+    return sendJson(response, 403, {});
+  }
+  let requestUrl;
+  try {
+    requestUrl = new URL(request.url, "http://localhost");
+  } catch {
+    return sendJson(response, 400, {});
+  }
+  if (shared && requestUrl.pathname === "/api/data") return storage(request, response, sendJson);
 
   if (request.method !== "GET") {
     sendJson(response, 405, { error: "Cette méthode HTTP n’est pas prise en charge." });
@@ -116,6 +136,6 @@ const server = createServer(async (request, response) => {
   serveStatic(requestUrl.pathname, response);
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`HobbyList est disponible sur http://localhost:${port}`);
+server.listen(port, host, () => {
+  console.log(`HobbyList est disponible sur http://${host}:${server.address().port}`);
 });
