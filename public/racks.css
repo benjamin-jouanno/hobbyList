@@ -1,0 +1,147 @@
+.rack-page { container-type: inline-size; }
+.rack-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rack-heading { margin-bottom: 22px; }
+.rack-heading > div { margin-right: auto; }
+.rack-order { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.rack-dialog div.rack-result { cursor: default; }
+.rack-heading p, .rack-info, .rack-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.rack-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--field);
+}
+.rack-tools input { flex: 1 1 180px; max-width: 380px; }
+.rack-count:empty { display: none; }
+.rack-dialog {
+  width: min(460px, 94vw);
+  max-height: 90dvh;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.rack-dialog[open] { display: grid; gap: 16px; }
+.rack-dialog::backdrop { background: #090b14ac; }
+.rack-dialog label input { margin-top: 6px; }
+.rack-formats { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.rack-format, .rack-result {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  padding: 12px;
+  cursor: pointer;
+}
+.rack-format span { display: block; font-size: 12px; color: var(--muted); }
+.rack-format[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.rack-results { max-height: 42dvh; overflow-y: auto; padding: 6px; }
+.rack-result { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 6px; text-align: left; }
+.rack-result i { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); }
+
+@media (max-width: 520px) {
+  .section-nav .nav-link { gap: 3px; padding-inline: 3px; font-size: 12px; }
+  .section-nav .nav-link svg { display: none; }
+}
+@media (max-width: 380px) {
+  .section-nav .nav-link { white-space: normal; line-height: 1.1; justify-content: center; }
+}
+
+.rack-stage {
+  position: relative;
+  height: clamp(350px, 56dvh, 760px);
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 30%, var(--surface), var(--page));
+}
+.rack-stage.unavailable { height: auto; }
+.rack-inspector {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.rack-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.rack-camera, .rack-modes {
+  display: flex;
+  gap: 3px;
+  border-radius: 10px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  background: var(--sidebar);
+}
+.rack-camera {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  box-shadow: 0 3px 12px #0002;
+}
+.rack-icon {
+  padding: 6px 10px;
+  min-height: 36px;
+  min-width: 36px;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: bold;
+  border-radius: 7px;
+}
+.rack-icon:hover, .rack-format:hover, .rack-result:hover { background: var(--surface-hover); }
+.rack-icon[aria-pressed=true] { color: var(--accent-ink); background: var(--accent); }
+.rack-info {
+  position: absolute;
+  pointer-events: none;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96%;
+  text-align: center;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  background: var(--sidebar);
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.rack-inspector { margin-top: 12px; }
+.rack-inspector .rack-line { justify-content: flex-start; }
+.rack-inspector .rack-line + .rack-line { margin-top: 12px; }
+.rack-inspector :is(select, .dropdown) { width: min(100%, 300px); }
+.rack-inspector label { font-size: 13px; color: var(--ink-soft); }
+.rack-inspector input { width: 88px; margin-left: 6px; }
+.rack-inspector .rack-icon { background: var(--surface-raised); font-size: 21px; }
+.rack-tools { justify-content: flex-start; margin-bottom: 12px; }
+.rack-tools input { margin-left: auto; }
+.rack-format { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+@container (width < 560px) {
+  .rack-tools input { max-width: none; }
+  .rack-inspector { padding: 12px; }
+  .rack-inspector input { display: block; width: 72px; margin: 3px 0 0; }
+  .rack-stage { height: clamp(370px, 52dvh, 560px); }
+  .rack-camera { top: 6px; right: 6px; }
+  .rack-info { font-size: 12px; }
+}

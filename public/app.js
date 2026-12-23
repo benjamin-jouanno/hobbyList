@@ -1,5 +1,8 @@
 import { HEX_COLOR_PATTERN, isList, isCollectionPaint, safePatreonUrl, safeStoreUrl } from "./schema.js";
 import { connectStorage } from "./sync.js";
+import { dropdown } from "./dropdown.js";
+import { validLayout, reconcileLayout } from "./rack-layout.js";
+import { renderRacks } from "./racks.js";
 import {
   comparePaintColors,
   findPaintColor,
@@ -47,10 +50,26 @@ const liveAnnouncement = document.querySelector("#live-announcement");
 const sync = await connectStorage(shared, () => state);
 const loadResult = shared ? sync.initial : loadLists();
 const collectionLoadResult = shared ? sync.initial : loadCollection();
+const layoutKey = COLLECTION_STORAGE_KEY + ".layout";
+let layout = sync.initial?.layout ?? { columns: 2, racks: [] };
+let layoutError = false;
+if (!shared) {
+  try {
+    const raw = localStorage.getItem(layoutKey);
+    if (raw !== null) {
+      const saved = JSON.parse(raw);
+      if (!validLayout(saved)) throw Error();
+      layout = saved;
+    }
+  } catch {
+    layoutError = true;
+  }
+}
 
 const state = {
   lists: loadResult.lists,
   collection: collectionLoadResult.collection,
+  layout: reconcileLayout(layout, collectionLoadResult.collection),
   selectedListId: null,
   selectedPaintId: null,
   selectedPage: "lists",
@@ -139,6 +158,7 @@ function persistCollection(nextCollection) {
   try {
     if (!shared) localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(nextCollection));
     state.collection = nextCollection;
+    state.layout = reconcileLayout(state.layout, nextCollection);
     sync.save();
     state.collectionPersistenceError = "";
     return true;
@@ -341,7 +361,7 @@ function makeSelectField(labelText, name, value, choices, options = {}) {
   }
 
   label.htmlFor = select.id;
-  wrapper.append(label, select);
+  wrapper.append(label, dropdown(select, label));
   if (options.hint) wrapper.append(element("p", "field-hint", options.hint));
   return wrapper;
 }
@@ -1498,6 +1518,12 @@ function getCollectionCategory(paint) {
   };
 }
 
+const familySwatches = {
+  Rouges: "#dc4545", Oranges: "#f28a39", Jaunes: "#f6cf45", Verts: "#4ca567",
+  Turquoises: "#42beb8", Bleus: "#4686df", Violets: "#9560cf", Roses: "#e477a9",
+  Marrons: "#996042", Noirs: "#17181c", Gris: "#92969e", Blancs: "#fafafa",
+};
+
 function renderCollectionFilter(labelText, name, value, allLabel, options) {
   const wrapper = element("div", "field collection-filter");
   const label = element("label", "", labelText);
@@ -1507,10 +1533,12 @@ function renderCollectionFilter(labelText, name, value, allLabel, options) {
   label.htmlFor = select.id;
   select.append(new Option(allLabel, ""));
   for (const option of options) {
-    select.append(new Option(option.label, option.value));
+    const item = new Option(option.label, option.value);
+    if (option.hex) item.dataset.color = option.hex;
+    select.append(item);
   }
   select.value = value;
-  wrapper.append(label, select);
+  wrapper.append(label, dropdown(select, label));
   return wrapper;
 }
 
@@ -1783,7 +1811,7 @@ function renderCollectionWorkspace() {
     });
   const familyOptions = [...familiesByName.values()]
     .sort((left, right) => left.order - right.order)
-    .map(({ label }) => ({ value: label, label }));
+    .map(({ label }) => ({ value: label, label, hex: familySwatches[label] }));
   const filters = element("div", "collection-filters");
   filters.append(
     renderCollectionFilter(
@@ -1867,7 +1895,10 @@ function renderCollectionWorkspace() {
   filters.addEventListener("change", applyFilters);
   reset.onclick = event => {
     event.stopPropagation();
-    for (const select of filters.querySelectorAll("select")) select.value = "";
+    for (const select of filters.querySelectorAll("select")) {
+      select.value = "";
+      select.dispatchEvent(new Event("change"));
+    }
     applyFilters();
     filters.querySelector("select").focus();
   };
@@ -2072,7 +2103,10 @@ function renderListWorkspace(list) {
   }
 }
 
+let disposeRacks;
 function render() {
+  disposeRacks?.();
+  disposeRacks = null;
   renderSidebar();
   workspace.replaceChildren();
 
@@ -2085,6 +2119,25 @@ function render() {
         "Les listes restent protégées. Corrige le stockage local puis recharge la page pour continuer.",
       ),
     );
+    return;
+  }
+
+  if (state.selectedPage === "racks") {
+    if (layoutError || state.collectionError) {
+      workspace.append(element("p", "page-alert", "Impossible de lire les racks ou la collection. Vérifie le stockage et recharge la page."));
+      return;
+    }
+    disposeRacks = renderRacks(workspace, state.layout, state.collection, next => {
+      try {
+        if (!shared) localStorage.setItem(layoutKey, JSON.stringify(next));
+      } catch {
+        alert("Impossible d’enregistrer les racks. Vérifie le stockage du navigateur.");
+        return false;
+      }
+      state.layout = next;
+      sync.save();
+      return true;
+    }, loadPaintAlternativesCatalog().catch(() => []));
     return;
   }
 
@@ -2708,7 +2761,7 @@ function handleAction(buttonNode) {
     buttonNode.setAttribute("aria-expanded", String(open));
     return;
   } else if (action === "navigate-page") {
-    if (!["lists", "collection"].includes(page)) return;
+    if (!["lists", "collection", "racks"].includes(page)) return;
     state.selectedPage = page;
     state.selectedListId = null;
     state.selectedPaintId = null;

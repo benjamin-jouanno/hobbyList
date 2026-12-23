@@ -1,8 +1,10 @@
 import { isList, isCollectionPaint } from "./schema.js";
+import { validLayout } from "./rack-layout.js";
 
 function valid(data) {
   return Array.isArray(data?.lists) && data.lists.every(isList) &&
-    Array.isArray(data.collection) && data.collection.every(isCollectionPaint);
+    Array.isArray(data.collection) && data.collection.every(isCollectionPaint) &&
+    (data.layout === undefined || validLayout(data.layout));
 }
 
 async function readServer() {
@@ -49,8 +51,8 @@ export async function connectStorage(shared, getState) {
   let importing = false;
 
   function snapshot() {
-    const { lists, collection } = getState();
-    return { lists, collection };
+    const { lists, collection, layout } = getState();
+    return { lists, collection, layout };
   }
 
   async function save() {
@@ -121,11 +123,12 @@ export async function connectStorage(shared, getState) {
         if (!input.files.length) return;
         try {
           const data = JSON.parse(await input.files[0].text());
-          if (!valid(data) || (!data.lists.length && !data.collection.length)) throw Error();
+          if (!valid(data) || (!data.lists.length && !data.collection.length && !data.layout?.racks.length)) throw Error();
           if (revision || dirty || saving) return;
           if (!confirm(`Importer ${data.lists.length} liste(s) et ${data.collection.length} peinture(s) sur le serveur ?`)) return;
           state.lists = data.lists;
           state.collection = data.collection;
+          if (data.layout) state.layout = data.layout;
           importing = true;
           await save();
         } catch {
